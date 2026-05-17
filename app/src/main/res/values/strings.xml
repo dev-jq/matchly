@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Matchly</string>
+    <string name="next_match">Następny mecz w zasięgu wzroku</string>
+    <string name="my_team">Moja drużyna</string>
+    <string name="add_team">Dodaj drużynę</string>
+    <string name="no_team">Brak wybranej drużyny</string>
+    <string name="set_favorite">Ustaw ulubioną drużynę w aplikacji</string>
+    <string name="no_connection">Brak połączenia z internetem</string>
+    <string name="no_matches">Brak zaplanowanych meczów</string>
+    <string name="live_now">TRWA LIVE</string>
+    <string name="finished">ZAKOŃCZONY</string>
+    <string name="postponed">PRZELOŻONY</string>
+    <string name="suspended">WSTRZYMANY</string>
+    <string name="today">dziś</string>
+    <string name="tomorrow">jutro</string>
+</resources>

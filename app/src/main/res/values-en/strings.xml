@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Matchly</string>
+    <string name="next_match">Next match within reach</string>
+    <string name="my_team">My team</string>
+    <string name="add_team">Add team</string>
+    <string name="no_team">No team selected</string>
+    <string name="set_favorite">Set favorite team in app</string>
+    <string name="no_connection">No internet connection</string>
+    <string name="no_matches">No scheduled matches</string>
+    <string name="live_now">LIVE NOW</string>
+    <string name="finished">FINISHED</string>
+    <string name="postponed">POSTPONED</string>
+    <string name="suspended">SUSPENDED</string>
+    <string name="today">today</string>
+    <string name="tomorrow">tomorrow</string>
+</resources>
