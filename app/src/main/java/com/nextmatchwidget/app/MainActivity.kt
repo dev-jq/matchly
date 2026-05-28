@@ -140,14 +140,27 @@ val ALL_TEAMS = listOf(
     Team(120, "Olympique Lyonnais", "OL", "Ligue 1", "🇫🇷"),
     Team(130, "Stade Rennais FC", "REN", "Ligue 1", "🇫🇷"),
     Team(131, "RC Lens", "LEN", "Ligue 1", "🇫🇷"),
-    Team(765, "Polska", "POL", "MS 2026", "🇵🇱", TeamType.NATIONAL),
-    Team(760, "Niemcy", "GER", "MS 2026", "🇩🇪", TeamType.NATIONAL),
-    Team(759, "Francja", "FRA", "MS 2026", "🇫🇷", TeamType.NATIONAL),
-    Team(758, "Hiszpania", "ESP", "MS 2026", "🇪🇸", TeamType.NATIONAL),
+    // Reprezentacje WC 2026 — ID zweryfikowane z football-data.org v4
+    Team(760, "Hiszpania", "ESP", "MS 2026", "🇪🇸", TeamType.NATIONAL),
+    Team(759, "Niemcy", "GER", "MS 2026", "🇩🇪", TeamType.NATIONAL),
+    Team(773, "Francja", "FRA", "MS 2026", "🇫🇷", TeamType.NATIONAL),
+    Team(770, "Anglia", "ENG", "MS 2026", "🏴󠁧󠁢󠁥󠁮󠁧󠁿", TeamType.NATIONAL),
+    Team(765, "Portugalia", "POR", "MS 2026", "🇵🇹", TeamType.NATIONAL),
+    Team(764, "Holandia", "NED", "MS 2026", "🇳🇱", TeamType.NATIONAL),
+    Team(794, "Polska", "POL", "MS 2026", "🇵🇱", TeamType.NATIONAL),
     Team(762, "Argentyna", "ARG", "MS 2026", "🇦🇷", TeamType.NATIONAL),
-    Team(764, "Brazylia", "BRA", "MS 2026", "🇧🇷", TeamType.NATIONAL),
-    Team(763, "Anglia", "ENG", "MS 2026", "🏴󠁧󠁢󠁥󠁮󠁧󠁿", TeamType.NATIONAL),
-    Team(761, "Portugalia", "POR", "MS 2026", "🇵🇹", TeamType.NATIONAL)
+    Team(769, "Brazylia", "BRA", "MS 2026", "🇧🇷", TeamType.NATIONAL),
+    Team(771, "Wlochy", "ITA", "MS 2026", "🇮🇹", TeamType.NATIONAL),
+    Team(768, "USA", "USA", "MS 2026", "🇺🇸", TeamType.NATIONAL),
+    Team(772, "Meksyk", "MEX", "MS 2026", "🇲🇽", TeamType.NATIONAL),
+    Team(827, "Japonia", "JPN", "MS 2026", "🇯🇵", TeamType.NATIONAL),
+    Team(828, "Korea Pd.", "KOR", "MS 2026", "🇰🇷", TeamType.NATIONAL),
+    Team(801, "Maroko", "MAR", "MS 2026", "🇲🇦", TeamType.NATIONAL),
+    Team(807, "Senegal", "SEN", "MS 2026", "🇸🇳", TeamType.NATIONAL),
+    Team(780, "Chorwacja", "CRO", "MS 2026", "🇭🇷", TeamType.NATIONAL),
+    Team(799, "Urugwaj", "URU", "MS 2026", "🇺🇾", TeamType.NATIONAL),
+    Team(808, "Kamerun", "CMR", "MS 2026", "🇨🇲", TeamType.NATIONAL),
+    Team(788, "Serbia", "SRB", "MS 2026", "🇷🇸", TeamType.NATIONAL)
 ).sortedBy { it.name }
 
 // ── SharedPreferences ─────────────────────────────────────────
@@ -874,7 +887,7 @@ fun TeamsScreen(
                     TeamListItem(
                         team = team.copy(name = displayName),
                         isFavorite = team.id == favoriteTeam?.id,
-                        showCsvBadge = true,
+                        //showCsvBadge = true,
                         onClick = {
                             when {
                                 team.id == favoriteTeam?.id -> {}
@@ -1504,11 +1517,11 @@ fun AddCustomTeamDialog(
     var csvFileName by remember { mutableStateOf("") }
     var nameError by remember { mutableStateOf(false) }
 
-    val csvLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.GetContent()) { uri ->
-        uri?.let { selectedCsvUri = it
-            csvFileName = it.lastPathSegment?.substringAfterLast("/") ?: "terminarz.csv" }
-    }
+    //val csvLauncher = rememberLauncherForActivityResult(
+        //ActivityResultContracts.GetContent()) { uri ->
+        //uri?.let { selectedCsvUri = it
+            //csvFileName = it.lastPathSegment?.substringAfterLast("/") ?: "terminarz.csv" }
+    //}
 
     Dialog(onDismissRequest = onDismiss) {
         Box(modifier = Modifier.clip(RoundedCornerShape(24.dp)).background(NavyCard)) {
@@ -1533,22 +1546,22 @@ fun AddCustomTeamDialog(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 // CSV upload
-                Text("Terminarz CSV", fontSize = 12.sp, color = Gold)
-                Spacer(modifier = Modifier.height(6.dp))
-                Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    .background(if (selectedCsvUri != null) Gold.copy(alpha = 0.1f) else NavyDark)
-                    .clickable { csvLauncher.launch("text/*") }.padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(if (selectedCsvUri != null) "✅" else "📂", fontSize = 20.sp)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(if (selectedCsvUri != null) csvFileName else "Wybierz plik CSV",
-                                fontSize = 13.sp, color = if (selectedCsvUri != null) Gold else TextGray)
-                            Text("Format: data,godz,gospodarz,gosc,kanal",
-                                fontSize = 10.sp, color = TextGray)
-                        }
-                    }
-                }
+                //Text("Terminarz CSV", fontSize = 12.sp, color = Gold)
+                //Spacer(modifier = Modifier.height(6.dp))
+                //Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    //.background(if (selectedCsvUri != null) Gold.copy(alpha = 0.1f) else NavyDark)
+                    //.clickable { csvLauncher.launch("text/*") }.padding(14.dp)) {
+                    //Row(verticalAlignment = Alignment.CenterVertically) {
+                        //Text(if (selectedCsvUri != null) "✅" else "📂", fontSize = 20.sp)
+                        //Spacer(modifier = Modifier.width(10.dp))
+                        //Column {
+                            //Text(if (selectedCsvUri != null) csvFileName else "Wybierz plik CSV",
+                                //fontSize = 13.sp, color = if (selectedCsvUri != null) Gold else TextGray)
+                            //Text("Format: data,godz,gospodarz,gosc,kanal",
+                                //fontSize = 10.sp, color = TextGray)
+                        //}
+                    //}
+                //}
                 Text("Opcjonalny — mozesz dodac pozniej",
                     fontSize = 10.sp, color = TextGray,
                     modifier = Modifier.padding(top = 4.dp))
