@@ -1,2 +1,2 @@
 # matchly
-Matchy -next match widget [Andoid app]
+Matchy - my first app
