@@ -80,6 +80,37 @@ private fun getMatchTeamInfo(context: Context, homeTeam: String, awayTeam: Strin
     val normMyShort = normalize(myTeam.shortName)
 
     fun matchesMyTeam(n: String): Boolean {
+        // Reprezentacje — wyłącznie == zapobiega false-positive (eng w "enger" itp.)
+        if (myTeam.type == com.nextmatchwidget.app.TeamType.NATIONAL) {
+            return when (teamId) {
+                760 -> n == "esp" || n == "spain"
+                759 -> n == "ger" || n == "germany"
+                773 -> n == "fra" || n == "france"
+                770 -> n == "eng" || n == "england"
+                765 -> n == "por" || n == "portugal"
+                764 -> n == "ned" || n == "netherlands"
+                794 -> n == "pol" || n == "poland"
+                762 -> n == "arg" || n == "argentina"
+                769 -> n == "bra" || n == "brazil"
+                771 -> n == "ita" || n == "italy"
+                768 -> n == "usa" || n == "united states"
+                772 -> n == "mex" || n == "mexico"
+                827 -> n == "jpn" || n == "japan"
+                828 -> n == "kor" || n == "korea republic" || n == "south korea"
+                801 -> n == "mar" || n == "morocco"
+                780 -> n == "cro" || n == "croatia"
+                799 -> n == "uru" || n == "uruguay"
+                788 -> n == "srb" || n == "serbia"
+                807 -> n == "sen" || n == "senegal"
+                808 -> n == "cmr" || n == "cameroon"
+                else -> n == normMyShort
+            }
+        }
+        // Custom — dopasowanie po nazwie
+        if (myTeam.type == com.nextmatchwidget.app.TeamType.CUSTOM) {
+            return n == normMyName || (normMyName.length >= 4 && n.take(4) == normMyName.take(4))
+        }
+        // Kluby
         if (n == normMyShort) return true
         if (n.contains(normMyShort) || normMyShort.contains(n)) return true
         val mp = normMyName.take(4); val ap = n.take(4)
@@ -87,35 +118,16 @@ private fun getMatchTeamInfo(context: Context, homeTeam: String, awayTeam: Strin
         return when (teamId) {
             81  -> n.contains("barca") || n.contains("barcelona") || n == "fcb"
             86  -> n.contains("real madrid") || n == "rma"
-            65  -> n.contains("man city") || n.contains("manchester city") || n == "mci"
-            66  -> n.contains("man utd") || n.contains("manchester united") || n == "mun"
+            65  -> n.contains("manchester city") || n.contains("man city") || n == "mci"
+            66  -> n.contains("manchester united") || n.contains("man utd") || n == "mun"
             64  -> n.contains("liverpool") || n == "liv"
             57  -> n.contains("arsenal") || n == "ars"
             5   -> n.contains("bayern") || n == "bay"
-            116 -> n.contains("psg") || n.contains("paris")
-            102 -> n.contains("inter") || n == "int"
+            116 -> n.contains("paris") || n == "psg"
+            102 -> n.contains("inter milan") || n == "int"
             100 -> n.contains("ac milan") || n == "mil"
             99  -> n.contains("juventus") || n == "juv"
-            78  -> n.contains("atletico") || n.contains("atleti") || n == "atm"
-            // Reprezentacje WC 2026 — ID zweryfikowane z football-data.org v4
-            760 -> n.contains("spain") || n.contains("espana") || n == "esp"
-            759 -> n.contains("germany") || n.contains("deutschland") || n == "ger"
-            773 -> n.contains("france") || n == "fra"
-            770 -> n.contains("england") || n == "eng"
-            765 -> n.contains("portugal") || n == "por"
-            764 -> n.contains("netherlands") || n.contains("holland") || n == "ned"
-            794 -> n.contains("poland") || n.contains("polska") || n == "pol"
-            762 -> n.contains("argentina") || n == "arg"
-            769 -> n.contains("brazil") || n.contains("brasil") || n == "bra"
-            771 -> n.contains("italy") || n.contains("italia") || n == "ita"
-            768 -> n.contains("usa") || n.contains("united states") || n == "usa"
-            772 -> n.contains("mexico") || n.contains("meksyk") || n == "mex"
-            827 -> n.contains("japan") || n.contains("japonia") || n == "jpn"
-            828 -> n.contains("korea") || n == "kor"
-            801 -> n.contains("morocco") || n.contains("maroko") || n == "mar"
-            780 -> n.contains("croatia") || n.contains("chorwacja") || n == "cro"
-            799 -> n.contains("uruguay") || n.contains("urugwaj") || n == "uru"
-            788 -> n.contains("serbia") || n == "srb"
+            78  -> n.contains("atletico") || n == "atm"
             else -> false
         }
     }
@@ -126,13 +138,36 @@ private fun getMatchTeamInfo(context: Context, homeTeam: String, awayTeam: Strin
         hm && !am -> MatchTeamInfo(myDisplayName, awayTeam, true)
         am && !hm -> MatchTeamInfo(myDisplayName, homeTeam, false)
         hm -> MatchTeamInfo(myDisplayName, awayTeam, true)
-        else -> MatchTeamInfo(homeTeam, awayTeam, true)
+        else -> {
+            if (myTeam.type == com.nextmatchwidget.app.TeamType.CUSTOM) {
+                val myN = normalize(myTeam.name)
+                val hm2 = normHome.contains(myN.take(4)) || myN.contains(normHome.take(4))
+                val am2 = normAway.contains(myN.take(4)) || myN.contains(normAway.take(4))
+                when {
+                    hm2 && !am2 -> MatchTeamInfo(myTeam.name, awayTeam, true)
+                    am2 && !hm2 -> MatchTeamInfo(myTeam.name, homeTeam, false)
+                    else -> MatchTeamInfo(homeTeam, awayTeam, true)
+                }
+            } else MatchTeamInfo(homeTeam, awayTeam, true)
+        }
     }
 }
 
 private fun widgetBg(context: Context): ColorProvider {
-    val alpha = (MatchPreferences.bgTransparency(context) * 220).toInt().coerceIn(50, 220)
-    return ColorProvider(Color(android.graphics.Color.argb(alpha, 0x0D, 0x0D, 0x2B)))
+    val isPremium = MatchPreferences.isPremium(context)
+    return if (isPremium) {
+        // Premium: własny kolor z ustawień
+        val color = MatchPreferences.getWidgetBgColor(context)
+        val alpha = (MatchPreferences.bgTransparency(context) * 255).toInt().coerceIn(50, 255)
+        val r = android.graphics.Color.red(color)
+        val g = android.graphics.Color.green(color)
+        val b = android.graphics.Color.blue(color)
+        ColorProvider(Color(android.graphics.Color.argb(alpha, r, g, b)))
+    } else {
+        // Free: stały granat z przezroczystością
+        val alpha = (MatchPreferences.bgTransparency(context) * 220).toInt().coerceIn(50, 220)
+        ColorProvider(Color(android.graphics.Color.argb(alpha, 0x0D, 0x0D, 0x2B)))
+    }
 }
 
 private fun formatTime(context: Context, time24h: String): String {
@@ -162,14 +197,14 @@ private fun Widget4x1(context: Context, result: MatchResult) {
         contentAlignment = Alignment.CenterStart) {
         when (result) {
             is MatchResult.NoTeamSelected ->
-                InfoMessage("⚽", str(context, "Ustaw druzyne w aplikacji", "Set team in app"))
+                InfoMessage("⚽", str(context, "Ustaw drużynę w aplikacji", "Set team in app"))
             is MatchResult.Error ->
                 InfoMessage("⚠️", if (result.message == "NO_MATCHES")
-                    str(context, "Brak nadchodzacych meczow", "No upcoming matches")
-                else str(context, "Blad pobierania", "Error loading"))
+                    str(context, "Brak nadchodzących meczóww", "No upcoming matches")
+                else str(context, "Błąd pobierania", "Error loading"))
             is MatchResult.NoInternet ->
                 if (result.cachedMatch != null) MatchContent4x1(context, result.cachedMatch, MatchPreferences.showLogo(context))
-                else InfoMessage("📡", str(context, "Brak polaczenia", "No connection"))
+                else InfoMessage("📡", str(context, "Brak połączenia", "No connection"))
             is MatchResult.Success ->
                 MatchContent4x1(context, result.match, MatchPreferences.showLogo(context))
         }
@@ -220,9 +255,9 @@ private fun Widget2x1(context: Context, result: MatchResult) {
         .cornerRadius(14.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.CenterStart) {
         when (result) {
-            is MatchResult.NoTeamSelected -> SmallInfoRow(str(context, "Ustaw druzyne", "Set team"))
+            is MatchResult.NoTeamSelected -> SmallInfoRow(str(context, "Ustaw drużynę", "Set team"))
             is MatchResult.Error -> SmallInfoRow(if (result.message == "NO_MATCHES")
-                str(context, "Brak meczow", "No matches") else str(context, "Brak danych", "No data"))
+                str(context, "Brak meczów", "No matches") else str(context, "Brak danych", "No data"))
             is MatchResult.NoInternet ->
                 if (result.cachedMatch != null) SmallContent(context, result.cachedMatch)
                 else SmallInfoRow("Offline")
@@ -296,21 +331,6 @@ private fun Widget4x2(context: Context, result: MatchResult) {
         .cornerRadius(16.dp).padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.TopStart) {
 
-        if (!MatchPreferences.isPremium(context)) {
-            Box(modifier = GlanceModifier.fillMaxSize().background(ColorProvider(Color(0xCC0D0D2B))),
-                contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("👑", style = TextStyle(fontSize = 22.sp))
-                    Spacer(modifier = GlanceModifier.height(4.dp))
-                    Text(str(context,"Widget Premium","Premium Widget"), style = TextStyle(
-                        color = GoldGlance, fontSize = 12.sp, fontWeight = FontWeight.Bold))
-                    Text(str(context,"Odblokuj w aplikacji","Unlock in app"), style = TextStyle(
-                        color = GrayGlance, fontSize = 10.sp))
-                }
-            }
-            return@Box
-        }
-
         val match = when (result) {
             is MatchResult.Success -> result.match
             is MatchResult.NoInternet -> result.cachedMatch
@@ -320,9 +340,9 @@ private fun Widget4x2(context: Context, result: MatchResult) {
         if (match == null) {
             val msg = when (result) {
                 is MatchResult.Error -> if (result.message == "NO_MATCHES")
-                    str(context,"Brak nadchodzacych meczow","No upcoming matches")
-                else str(context,"Blad pobierania","Error loading")
-                is MatchResult.NoTeamSelected -> str(context,"Ustaw druzyne w aplikacji","Set team in app")
+                    str(context,"Brak nadchodzących meczów","No upcoming matches")
+                else str(context,"Błąd pobierania","Error loading")
+                is MatchResult.NoTeamSelected -> str(context,"Ustaw drużynę w aplikacji","Set team in app")
                 else -> str(context,"Brak danych","No data")
             }
             InfoMessage("⚽", msg)
@@ -384,6 +404,23 @@ private fun Widget4x2(context: Context, result: MatchResult) {
                 }
             }
         }
+        if (!MatchPreferences.isPremium(context)) {
+            Box(
+                modifier = GlanceModifier.fillMaxSize()
+                    .background(ColorProvider(Color(0x1A000000))), // 10% czarne
+                contentAlignment = Alignment.Center
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("👑", style = TextStyle(fontSize = 24.sp))
+                    Spacer(modifier = GlanceModifier.height(4.dp))
+                    Text(str(context, "Widget Premium", "Premium Widget"),
+                        style = TextStyle(color = GoldGlance, fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold))
+                    Text(str(context, "Odblokuj w aplikacji", "Unlock in app"),
+                        style = TextStyle(color = WhiteGlance, fontSize = 10.sp))
+                }
+            }
+        }
     }
 }
 
@@ -435,7 +472,7 @@ private fun MatchStatusText(
             Text("🟢 LIVE",
                 style = TextStyle(color = GreenGlance, fontSize = fontSize, fontWeight = FontWeight.Bold))
         status == MatchStatus.FINISHED ->
-            Text(if (en) "⚫ FINISHED" else "⚫ ZAKONCZONE",
+            Text(if (en) "⚫ FINISHED" else "⚫ ZAKONCZONY",
                 style = TextStyle(color = FinishedGray, fontSize = fontSize))
         status == MatchStatus.POSTPONED ->
             Text(if (en) "⚠️ POSTPONED" else "⚠️ PRZELOZONY",
@@ -467,8 +504,8 @@ class RefreshAction : ActionCallback {
 @Composable
 private fun InfoMessage(icon: String, message: String) {
     Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
-        Text(icon, style = TextStyle(fontSize = 18.sp))
-        Spacer(modifier = GlanceModifier.width(8.dp))
+        //Text(icon, style = TextStyle(fontSize = 18.sp))
+        //Spacer(modifier = GlanceModifier.width(8.dp))
         Text(message, style = TextStyle(color = GrayGlance, fontSize = 12.sp),
             modifier = GlanceModifier.defaultWeight())
         Image(provider = ImageProvider(R.drawable.ic_refresh), contentDescription = "refresh",

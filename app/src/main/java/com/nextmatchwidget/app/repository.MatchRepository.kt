@@ -131,7 +131,12 @@ class MatchRepository(private val context: Context) {
             } catch (e: Exception) {
                 val cached = loadMatchFromCache()
                 if (cached != null) MatchResult.Success(cached)
-                else MatchResult.Error("Blad pobierania danych")
+                else {
+                    val msg = if (e.message?.contains("404") == true ||
+                        e.message?.contains("400") == true)
+                        "NO_MATCHES" else "Błąd pobierania danych"
+                    MatchResult.Error(msg)
+                }
             }
         } else {
             MatchResult.NoInternet(loadMatchFromCache())

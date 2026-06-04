@@ -62,9 +62,12 @@ object MatchPreferences {
     // ── Premium ───────────────────────────────────────────────
     // Po integracji Google Play Billing zastąpić weryfikacją zakupu
 
-    fun isPremium(context: Context): Boolean =
-        context.getSharedPreferences(PREFS_PREMIUM, Context.MODE_PRIVATE)
-            .getBoolean("is_premium", true)
+    fun isPremium(context: Context): Boolean {
+        // Debug — zawsze premium (BuildConfig.FORCE_PREMIUM = true)
+        if (com.nextmatchwidget.app.BuildConfig.FORCE_PREMIUM) return true
+        return context.getSharedPreferences(PREFS_PREMIUM, Context.MODE_PRIVATE)
+            .getBoolean("is_premium", false)
+    }
 
     fun setPremium(context: Context, value: Boolean) =
         context.getSharedPreferences(PREFS_PREMIUM, Context.MODE_PRIVATE)
@@ -138,5 +141,14 @@ object MatchPreferences {
     fun setAwayIcon(context: Context, icon: AwayIcon) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putString("away_icon", icon.name).apply()
+
+    // Kolor tła widgetu (Premium)
+    fun getWidgetBgColor(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getInt("widget_bg_color", android.graphics.Color.argb(220, 0x0D, 0x0D, 0x2B))
+
+    fun setWidgetBgColor(context: Context, color: Int) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putInt("widget_bg_color", color).apply()
 
 }

@@ -14,13 +14,36 @@ android {
         targetSdk = 35
         versionCode = 1
         versionName = "1.0"
+
+        // ID reklam dostępne w kodzie przez BuildConfig
+        buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-9680788994257403~4675591265\"")
+        buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-9680788994257403/7579443432\"") // final ID
     }
 
     buildTypes {
+        debug {
+            // Debug — reklamy testowe włączone automatycznie
+            buildConfigField("Boolean", "FORCE_PREMIUM", "true")
+            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/6300978111\"") // test ID
+            applicationIdSuffix = ".debug" // osobna apka na telefonie
+            versionNameSuffix = "-debug"
+        }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true // włącz ProGuard dla release
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            buildConfigField("Boolean", "FORCE_PREMIUM", "false")
+            // ADMOB_BANNER_ID dziedziczy z defaultConfig
         }
     }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true // wymagane żeby BuildConfig działał
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -28,39 +51,39 @@ android {
     kotlinOptions {
         jvmTarget = "11"
     }
-    buildFeatures {
-        compose = true
-    }
 }
 
 dependencies {
-    // Glance — widgety w Compose
+    // Glance — widgety
     implementation("androidx.glance:glance-appwidget:1.1.0")
     implementation("androidx.glance:glance-material3:1.1.0")
 
-    // Retrofit — pobieranie danych z API
+    // Retrofit
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
 
-    // Coroutines — async/await
+    // Coroutines
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
 
     // WorkManager
     implementation("androidx.work:work-runtime-ktx:2.9.1")
 
+    // Coil — obrazki
+    implementation("io.coil-kt:coil-compose:2.6.0")
+
+    // AdMob
+    implementation("com.google.android.gms:play-services-ads:23.1.0")
+
+    // Compose BOM — jeden wpis zarządza wersjami
+    implementation(platform("androidx.compose:compose-bom:2024.09.00"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.ui:ui-graphics")
+    implementation("androidx.compose.ui:ui-tooling-preview")
+    implementation("androidx.compose.material3:material3")
+
+    // AndroidX
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
-    implementation(platform(libs.androidx.compose.bom))
-    implementation(libs.androidx.ui)
-    implementation(libs.androidx.ui.graphics)
-    implementation(libs.androidx.material3)
     implementation("androidx.appcompat:appcompat:1.7.0")
-    implementation("androidx.activity:activity-compose:1.8.0")
-    implementation(platform("androidx.compose:compose-bom:2024.09.00"))
-    implementation("androidx.compose.ui:ui")
-    implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.ui:ui-tooling-preview")
-    implementation("io.coil-kt:coil-compose:2.6.0")
-    implementation("com.google.android.gms:play-services-ads:23.0.0")
 }
