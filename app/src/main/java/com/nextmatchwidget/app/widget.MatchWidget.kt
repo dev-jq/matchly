@@ -200,8 +200,8 @@ private fun Widget4x1(context: Context, result: MatchResult) {
                 InfoMessage("⚽", str(context, "Ustaw drużynę w aplikacji", "Set team in app"))
             is MatchResult.Error ->
                 InfoMessage("⚠️", if (result.message == "NO_MATCHES")
-                    str(context, "Brak nadchodzących meczóww", "No upcoming matches")
-                else str(context, "Błąd pobierania", "Error loading"))
+                    str(context, "Brak nadchodzących meczów", "No upcoming matches")
+            else str(context,"Brak danych dla wybranej drużyny","No data for selected team"))
             is MatchResult.NoInternet ->
                 if (result.cachedMatch != null) MatchContent4x1(context, result.cachedMatch, MatchPreferences.showLogo(context))
                 else InfoMessage("📡", str(context, "Brak połączenia", "No connection"))
@@ -257,7 +257,8 @@ private fun Widget2x1(context: Context, result: MatchResult) {
         when (result) {
             is MatchResult.NoTeamSelected -> SmallInfoRow(str(context, "Ustaw drużynę", "Set team"))
             is MatchResult.Error -> SmallInfoRow(if (result.message == "NO_MATCHES")
-                str(context, "Brak meczów", "No matches") else str(context, "Brak danych", "No data"))
+                str(context, "Brak meczów", "No matches")
+                else str(context, "Brak danych", "No data"))
             is MatchResult.NoInternet ->
                 if (result.cachedMatch != null) SmallContent(context, result.cachedMatch)
                 else SmallInfoRow("Offline")
@@ -299,7 +300,7 @@ private fun SmallContent(context: Context, match: com.nextmatchwidget.app.model.
             }
             Spacer(modifier = GlanceModifier.height(3.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MatchStatusText(match.status, match.utcDate, context, 10.sp)
+                MatchStatusTextShort(match.status, match.utcDate, context)
             }
         }
         Box(modifier = GlanceModifier.width(22.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
@@ -341,9 +342,9 @@ private fun Widget4x2(context: Context, result: MatchResult) {
             val msg = when (result) {
                 is MatchResult.Error -> if (result.message == "NO_MATCHES")
                     str(context,"Brak nadchodzących meczów","No upcoming matches")
-                else str(context,"Błąd pobierania","Error loading")
+                else str(context,"Brak danych dla wybranej drużyny","No data for selected team")
                 is MatchResult.NoTeamSelected -> str(context,"Ustaw drużynę w aplikacji","Set team in app")
-                else -> str(context,"Brak danych","No data")
+                else -> str(context,"Brak danych dla wybranej drużyny","No data for selected team")
             }
             InfoMessage("⚽", msg)
             return@Box
@@ -404,10 +405,11 @@ private fun Widget4x2(context: Context, result: MatchResult) {
                 }
             }
         }
+        // Overlay — renderuje się NA WIERZCHU meczu (z-index)
         if (!MatchPreferences.isPremium(context)) {
             Box(
                 modifier = GlanceModifier.fillMaxSize()
-                    .background(ColorProvider(Color(0x1A000000))), // 10% czarne
+                    .background(ColorProvider(Color(0xCC000000))), // 80% czarne
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -416,7 +418,7 @@ private fun Widget4x2(context: Context, result: MatchResult) {
                     Text(str(context, "Widget Premium", "Premium Widget"),
                         style = TextStyle(color = GoldGlance, fontSize = 13.sp,
                             fontWeight = FontWeight.Bold))
-                    Text(str(context, "Odblokuj w aplikacji", "Unlock in app"),
+                    Text(str(context, "Odblokuj dostęp", "Unlock access"),
                         style = TextStyle(color = WhiteGlance, fontSize = 10.sp))
                 }
             }
@@ -487,6 +489,60 @@ private fun MatchStatusText(
             val (dateText, timeText, isToday) = formatSmartDate(utcDate, context)
             Text(dateText, style = TextStyle(color = if (isToday) GoldGlance else WhiteGlance, fontSize = fontSize))
             Text("  •  ${formatTime(context, timeText)}", style = TextStyle(color = GrayGlance, fontSize = fontSize))
+        }
+    }
+}
+
+@Composable
+private fun MatchStatusTextShort(
+    status: MatchStatus,
+    utcDate: String,
+    context: Context
+) {
+    val en = isEn(context)
+    when {
+        status == MatchStatus.PAUSED ->
+            Text(if (en) "⏸ HALF TIME" else "⏸ PRZERWA",
+                style = TextStyle(color = OrangeGlance, fontSize = 10.sp, fontWeight = FontWeight.Bold))
+        status == MatchStatus.LIVE || isMatchLiveByTime(utcDate) ->
+            Text("🟢 LIVE",
+                style = TextStyle(color = GreenGlance, fontSize = 10.sp, fontWeight = FontWeight.Bold))
+        status == MatchStatus.FINISHED ->
+            Text(if (en) "⚫ FINISHED" else "⚫ ZAKONCZONY",
+                style = TextStyle(color = FinishedGray, fontSize = 10.sp))
+        status == MatchStatus.POSTPONED ->
+            Text(if (en) "⚠️ POSTPONED" else "⚠️ PRZELOZONY",
+                style = TextStyle(color = OrangeGlance, fontSize = 10.sp))
+        status == MatchStatus.SUSPENDED ->
+            Text(if (en) "🔴 SUSPENDED" else "🔴 WSTRZYMANY",
+                style = TextStyle(color = ColorProvider(Color(0xFFFF4444)), fontSize = 10.sp))
+        status == MatchStatus.CANCELLED ->
+            Text(if (en) "❌ CANCELLED" else "❌ ODWOLANY",
+                style = TextStyle(color = FinishedGray, fontSize = 10.sp))
+        else -> {
+            // Skrócona data: "pon. 15 cze • 18:00"
+            val (dateText, timeText, isToday) = formatSmartDate(utcDate, context)
+            val shortDate = when (dateText) {
+                "dzis", "today" -> if (en) "today" else "dziś"
+                "jutro", "tomorrow" -> if (en) "tmrw" else "jutro"
+                else -> {
+                    // Skróć "poniedziałek, 15 cze" → "pon, 15 cze"
+                    try {
+                        val parser = SimpleDateFormat(
+                            "yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.getDefault())
+                        parser.timeZone = TimeZone.getTimeZone("UTC")
+                        val date = parser.parse(utcDate)
+                        val locale = if (en) Locale.ENGLISH else Locale("pl", "PL")
+                        val fmt = SimpleDateFormat("EEE, d MMM", locale) // EEE = skrócony dzień "pon." / "Mon"
+                        fmt.timeZone = TimeZone.getDefault()
+                        val formatted = if (date != null) fmt.format(date) else dateText
+                        formatted
+                    } catch (e: Exception) { dateText }
+                }
+            }
+            val formattedTime = formatTime(context, timeText)
+            Text("$shortDate • $formattedTime",
+                style = TextStyle(color = GrayGlance, fontSize = 10.sp))
         }
     }
 }

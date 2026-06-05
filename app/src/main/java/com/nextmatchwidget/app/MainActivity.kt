@@ -103,75 +103,108 @@ data class Team(
 )
 
 val ALL_TEAMS = listOf(
+    // --- KLUBY ---
+    Team(100, "AC Milan", "MIL", "Serie A", "🇮🇹"),
+    Team(113, "AC Fiorentina", "FIO", "Serie A", "🇮🇹"),
+    Team(117, "AS Monaco", "ASM", "Ligue 1", "🇫🇷"),
+    Team(97, "AS Roma", "ROM", "Serie A", "🇮🇹"),
     Team(57, "Arsenal", "ARS", "Premier League", "🏴󠁧󠁢󠁥󠁮󠁧󠁿"),
     Team(58, "Aston Villa", "AVL", "Premier League", "🏴󠁧󠁢󠁥󠁮󠁧󠁿"),
+    Team(109, "Atalanta BC", "ATA", "Serie A", "🇮🇹"),
+    Team(77, "Athletic Club", "ATH", "La Liga", "🇪🇸"),
+    Team(78, "Atlético Madryt", "ATM", "La Liga", "🇪🇸"),
+    Team(4, "Bayer Leverkusen", "LEV", "Bundesliga", "🇩🇪"),
+    Team(5, "Bayern Monachium", "BAY", "Bundesliga", "🇩🇪"),
+    Team(263, "Borussia Dortmund", "BVB", "Bundesliga", "🇩🇪"),
     Team(61, "Chelsea", "CHE", "Premier League", "🏴󠁧󠁢󠁥󠁮󠁧󠁿"),
     Team(62, "Everton", "EVE", "Premier League", "🏴󠁧󠁢󠁥󠁮󠁧󠁿"),
+    Team(81, "FC Barcelona", "FCB", "La Liga", "🇪🇸"),
+    Team(108, "FC Lazio", "LAZ", "Serie A", "🇮🇹"),
+    Team(102, "Inter Mediolan", "INT", "Serie A", "🇮🇹"),
+    Team(99, "Juventus FC", "JUV", "Serie A", "🇮🇹"),
     Team(64, "Liverpool", "LIV", "Premier League", "🏴󠁧󠁢󠁥󠁮󠁧󠁿"),
     Team(65, "Manchester City", "MCI", "Premier League", "🏴󠁧󠁢󠁥󠁮󠁧󠁿"),
     Team(66, "Manchester United", "MUN", "Premier League", "🏴󠁧󠁢󠁥󠁮󠁧󠁿"),
-    Team(73, "Tottenham Hotspur", "TOT", "Premier League", "🏴󠁧󠁢󠁥󠁮󠁧󠁿"),
-    Team(76, "Wolverhampton", "WOL", "Premier League", "🏴󠁧󠁢󠁥󠁮󠁧󠁿"),
     Team(67, "Newcastle United", "NEW", "Premier League", "🏴󠁧󠁢󠁥󠁮󠁧󠁿"),
-    Team(77, "Athletic Club", "ATH", "La Liga", "🇪🇸"),
-    Team(78, "Atletico de Madrid", "ATM", "La Liga", "🇪🇸"),
-    Team(79, "CA Osasuna", "OSA", "La Liga", "🇪🇸"),
-    Team(80, "Deportivo Alaves", "ALA", "La Liga", "🇪🇸"),
-    Team(81, "FC Barcelona", "FCB", "La Liga", "🇪🇸"),
-    Team(82, "Getafe CF", "GET", "La Liga", "🇪🇸"),
-    Team(86, "Real Madrid", "RMA", "La Liga", "🇪🇸"),
-    Team(87, "Rayo Vallecano", "RAY", "La Liga", "🇪🇸"),
-    Team(89, "RCD Espanyol", "ESP", "La Liga", "🇪🇸"),
-    Team(90, "Real Betis", "BET", "La Liga", "🇪🇸"),
-    Team(92, "Real Sociedad", "RSO", "La Liga", "🇪🇸"),
-    Team(94, "Villarreal CF", "VIL", "La Liga", "🇪🇸"),
-    Team(95, "Valencia CF", "VAL", "La Liga", "🇪🇸"),
-    Team(98, "RC Celta de Vigo", "CEL", "La Liga", "🇪🇸"),
-    Team(107, "Sevilla FC", "SEV", "La Liga", "🇪🇸"),
-    Team(559, "Girona FC", "GIR", "La Liga", "🇪🇸"),
-    Team(4, "Bayer Leverkusen", "LEV", "Bundesliga", "🇩🇪"),
-    Team(5, "Bayern Munich", "BAY", "Bundesliga", "🇩🇪"),
-    Team(6, "Eintracht Frankfurt", "SGE", "Bundesliga", "🇩🇪"),
-    Team(11, "VfL Wolfsburg", "WOB", "Bundesliga", "🇩🇪"),
-    Team(12, "VfB Stuttgart", "VFB", "Bundesliga", "🇩🇪"),
-    Team(263, "Borussia Dortmund", "BVB", "Bundesliga", "🇩🇪"),
-    Team(721, "RB Leipzig", "RBL", "Bundesliga", "🇩🇪"),
-    Team(97, "AS Roma", "ROM", "Serie A", "🇮🇹"),
-    Team(99, "Juventus FC", "JUV", "Serie A", "🇮🇹"),
-    Team(100, "AC Milan", "MIL", "Serie A", "🇮🇹"),
-    Team(102, "Inter Milan", "INT", "Serie A", "🇮🇹"),
-    Team(103, "SSC Napoli", "NAP", "Serie A", "🇮🇹"),
-    Team(108, "FC Lazio", "LAZ", "Serie A", "🇮🇹"),
-    Team(109, "Atalanta BC", "ATA", "Serie A", "🇮🇹"),
-    Team(113, "AC Fiorentina", "FIO", "Serie A", "🇮🇹"),
-    Team(116, "Paris Saint-Germain", "PSG", "Ligue 1", "🇫🇷"),
-    Team(117, "AS Monaco", "ASM", "Ligue 1", "🇫🇷"),
-    Team(119, "Olympique Marseille", "OM", "Ligue 1", "🇫🇷"),
     Team(120, "Olympique Lyonnais", "OL", "Ligue 1", "🇫🇷"),
-    Team(130, "Stade Rennais FC", "REN", "Ligue 1", "🇫🇷"),
-    Team(131, "RC Lens", "LEN", "Ligue 1", "🇫🇷"),
-    // Reprezentacje WC 2026 — ID zweryfikowane z football-data.org v4
-    Team(760, "Hiszpania", "ESP", "MS 2026", "🇪🇸", TeamType.NATIONAL),
-    Team(759, "Niemcy", "GER", "MS 2026", "🇩🇪", TeamType.NATIONAL),
-    Team(773, "Francja", "FRA", "MS 2026", "🇫🇷", TeamType.NATIONAL),
+    Team(119, "Olympique Marseille", "OM", "Ligue 1", "🇫🇷"),
+    Team(116, "Paris Saint-Germain", "PSG", "Ligue 1", "🇫🇷"),
+    Team(98, "RC Celta de Vigo", "CEL", "La Liga", "🇪🇸"),
+    Team(89, "RCD Espanyol", "ESP", "La Liga", "🇪🇸"),
+    Team(721, "RB Leipzig", "RBL", "Bundesliga", "🇩🇪"),
+    Team(90, "Real Betis", "BET", "La Liga", "🇪🇸"),
+    Team(86, "Real Madrid", "RMA", "La Liga", "🇪🇸"),
+    Team(92, "Real Sociedad", "RSO", "La Liga", "🇪🇸"),
+    Team(103, "SSC Napoli", "NAP", "Serie A", "🇮🇹"),
+    Team(107, "Sevilla FC", "SEV", "La Liga", "🇪🇸"),
+    Team(73, "Tottenham Hotspur", "TOT", "Premier League", "🏴󠁧󠁢󠁥󠁮󠁧󠁿"),
+    Team(95, "Valencia CF", "VAL", "La Liga", "🇪🇸"),
+    Team(12, "VfB Stuttgart", "VFB", "Bundesliga", "🇩🇪"),
+    Team(94, "Villarreal CF", "VIL", "La Liga", "🇪🇸"),
+
+    // --- REPREZENTACJE: MŚ 2026 ---
     Team(770, "Anglia", "ENG", "MS 2026", "🏴󠁧󠁢󠁥󠁮󠁧󠁿", TeamType.NATIONAL),
-    Team(765, "Portugalia", "POR", "MS 2026", "🇵🇹", TeamType.NATIONAL),
-    Team(764, "Holandia", "NED", "MS 2026", "🇳🇱", TeamType.NATIONAL),
-    Team(794, "Polska", "POL", "MS 2026", "🇵🇱", TeamType.NATIONAL),
+    Team(830, "Arabia Saudyjska", "KSA", "MS 2026", "🇸🇦", TeamType.NATIONAL),
     Team(762, "Argentyna", "ARG", "MS 2026", "🇦🇷", TeamType.NATIONAL),
+    Team(815, "Austria", "AUT", "MS 2026", "🇦🇹", TeamType.NATIONAL),
+    Team(805, "Belgia", "BEL", "MS 2026", "🇧🇪", TeamType.NATIONAL),
+    Team(1831, "Bośnia i Hercegowina", "BIH", "MS 2026", "🇧🇦", TeamType.NATIONAL),
     Team(769, "Brazylia", "BRA", "MS 2026", "🇧🇷", TeamType.NATIONAL),
-    Team(771, "Wlochy", "ITA", "MS 2026", "🇮🇹", TeamType.NATIONAL),
-    Team(768, "USA", "USA", "MS 2026", "🇺🇸", TeamType.NATIONAL),
-    Team(772, "Meksyk", "MEX", "MS 2026", "🇲🇽", TeamType.NATIONAL),
+    Team(780, "Chorwacja", "CRO", "MS 2026", "🇭🇷", TeamType.NATIONAL),
+    Team(1837, "Curaçao", "CUW", "MS 2026", "🇨🇼", TeamType.NATIONAL),
+    Team(818, "Czechy", "CZE", "MS 2026", "🇨🇿", TeamType.NATIONAL),
+    Team(782, "Dania", "DEN", "MS 2026", "🇩🇰", TeamType.NATIONAL),
+    Team(1835, "Demokratyczna Republika Konga", "COD", "MS 2026", "🇨🇩", TeamType.NATIONAL),
+    Team(825, "Ekwador", "ECU", "MS 2026", "🇪🇨", TeamType.NATIONAL),
+    Team(774, "Egipt", "EGY", "MS 2026", "🇪🇬", TeamType.NATIONAL),
+    Team(773, "Francja", "FRA", "MS 2026", "🇫🇷", TeamType.NATIONAL),
+    Team(813, "Ghana", "GHA", "MS 2026", "🇬🇭", TeamType.NATIONAL),
+    Team(5522, "Haiti", "HAI", "MS 2026", "🇭🇹", TeamType.NATIONAL),
+    Team(764, "Holandia", "NED", "MS 2026", "🇳🇱", TeamType.NATIONAL),
+    Team(760, "Hiszpania", "ESP", "MS 2026", "🇪🇸", TeamType.NATIONAL),
+    Team(1839, "Irak", "IRQ", "MS 2026", "🇮🇶", TeamType.NATIONAL),
+    Team(822, "Iran", "IRN", "MS 2026", "🇮🇷", TeamType.NATIONAL),
     Team(827, "Japonia", "JPN", "MS 2026", "🇯🇵", TeamType.NATIONAL),
+    Team(1841, "Jordania", "JOR", "MS 2026", "🇯🇴", TeamType.NATIONAL),
+    Team(808, "Kamerun", "CMR", "MS 2026", "🇨🇲", TeamType.NATIONAL),
+    Team(795, "Kanada", "CAN", "MS 2026", "🇨🇦", TeamType.NATIONAL),
+    Team(1840, "Katar", "QAT", "MS 2026", "🇶🇦", TeamType.NATIONAL),
+    Team(816, "Kolumbia", "COL", "MS 2026", "🇨🇴", TeamType.NATIONAL),
     Team(828, "Korea Pd.", "KOR", "MS 2026", "🇰🇷", TeamType.NATIONAL),
     Team(801, "Maroko", "MAR", "MS 2026", "🇲🇦", TeamType.NATIONAL),
+    Team(772, "Meksyk", "MEX", "MS 2026", "🇲🇽", TeamType.NATIONAL),
+    Team(759, "Niemcy", "GER", "MS 2026", "🇩🇪", TeamType.NATIONAL),
+    Team(784, "Norwegia", "NOR", "MS 2026", "🇳🇴", TeamType.NATIONAL),
+    Team(11634, "Nowa Zelandia", "NZL", "MS 2026", "🇳🇿", TeamType.NATIONAL),
+    Team(11641, "Panama", "PAN", "MS 2026", "🇵🇦", TeamType.NATIONAL),
+    Team(832, "Paragwaj", "PAR", "MS 2026", "🇵🇾", TeamType.NATIONAL),
+    Team(765, "Portugalia", "POR", "MS 2026", "🇵🇹", TeamType.NATIONAL),
+    Team(809, "RPA", "RSA", "MS 2026", "🇿🇦", TeamType.NATIONAL),
+    Team(5524, "Republika Zielonego Przylądka", "CPV", "MS 2026", "🇨🇻", TeamType.NATIONAL),
     Team(807, "Senegal", "SEN", "MS 2026", "🇸🇳", TeamType.NATIONAL),
-    Team(780, "Chorwacja", "CRO", "MS 2026", "🇭🇷", TeamType.NATIONAL),
+    Team(804, "Szkocja", "SCO", "MS 2026", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", TeamType.NATIONAL),
+    Team(785, "Szwecja", "SWE", "MS 2026", "🇸🇪", TeamType.NATIONAL),
+    Team(798, "Szwajcaria", "SUI", "MS 2026", "🇨🇭", TeamType.NATIONAL),
+    Team(802, "Turcja", "TUR", "MS 2026", "🇹🇷", TeamType.NATIONAL),
+    Team(790, "Ukraina", "UKR", "MS 2026", "🇺🇦", TeamType.NATIONAL),
+    Team(768, "USA", "USA", "MS 2026", "🇺🇸", TeamType.NATIONAL),
     Team(799, "Urugwaj", "URU", "MS 2026", "🇺🇾", TeamType.NATIONAL),
-    Team(808, "Kamerun", "CMR", "MS 2026", "🇨🇲", TeamType.NATIONAL),
-    Team(788, "Serbia", "SRB", "MS 2026", "🇷🇸", TeamType.NATIONAL)
+    Team(1838, "Uzbekistan", "UZB", "MS 2026", "🇺🇿", TeamType.NATIONAL),
+    Team(1834, "Wybrzeże Kości Słoniowej", "CIV", "MS 2026", "🇨🇮", TeamType.NATIONAL),
+
+    // --- REPREZENTACJE: pozostałe ---
+    Team(810, "Algieria", "ALG", "", "🇩🇿", TeamType.NATIONAL),
+    Team(763, "Chile", "CHI", "", "🇨🇱", TeamType.NATIONAL),
+    Team(775, "Nigeria", "NGA", "", "🇳🇬", TeamType.NATIONAL),
+    Team(794, "Polska", "POL", "", "🇵🇱", TeamType.NATIONAL),
+    Team(800, "Rumunia", "ROU", "", "🇷🇴", TeamType.NATIONAL),
+    Team(777, "Serbia", "SRB", "", "🇷🇸", TeamType.NATIONAL),
+    Team(803, "Tunezja", "TUN", "", "🇹🇳", TeamType.NATIONAL),
+    Team(767, "Walia", "WAL", "", "🏴󠁧󠁢󠁷󠁬󠁳󠁿", TeamType.NATIONAL),
+    Team(781, "Węgry", "HUN", "", "🇭🇺", TeamType.NATIONAL),
+    Team(771, "Włochy", "ITA", "", "🇮🇹", TeamType.NATIONAL)
 ).sortedBy { it.name }
+
 
 // ── SharedPreferences ─────────────────────────────────────────
 fun saveTeamId(context: Context, teamId: Int) =
@@ -635,7 +668,7 @@ fun HomeScreen(
                     .background(Brush.verticalGradient(listOf(Gold, GoldDark)),
                         RoundedCornerShape(2.dp)))
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Jak dodac widget?", fontSize = 15.sp,
+                Text("Jak dodać widget?", fontSize = 15.sp,
                     fontWeight = FontWeight.Bold, color = Gold)
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -874,7 +907,7 @@ fun TeamsScreen(
             }
 
             // ULUBIONE
-            item { SectionHeader("💖", "Ulubione") }
+            item { SectionHeader("💖", "Ulubiona do śledzenia") }
             item {
                 if (favoriteTeam != null) {
                     val displayName = MatchPreferences.getCustomDisplayName(
@@ -892,7 +925,7 @@ fun TeamsScreen(
             }
 
             // MOJE drużyny
-            item { SectionHeader("📋", "Moje drużyny") }
+            item { SectionHeader("📋", "Moja drużyna") }
             if (filteredCustom.isEmpty()) {
                 item { EmptySection("Kliknij + aby dodać własną drużynę spoza listy") }
             } else {
@@ -919,7 +952,7 @@ fun TeamsScreen(
             // POPULARNE
             if (searchQuery.isEmpty()) {
                 item { SectionHeader("🔥", "Popularne") }
-                val popularIds = listOf(81, 86, 65, 66, 64, 102, 100, 116, 5, 263)
+                val popularIds = listOf(760, 773, 762, 769, 81, 116, 86, 65, 5)
                 val popularTeams = popularIds.mapNotNull { id -> ALL_TEAMS.find { it.id == id } }
                 items(popularTeams) { team ->
                     TeamListItem(
@@ -1643,9 +1676,9 @@ fun AddCustomTeamDialog(
             Column(modifier = Modifier.padding(24.dp)) {
                 Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
                 Spacer(modifier = Modifier.height(16.dp))
-                Text("Dodaj własna drużynę", fontSize = 20.sp,
+                Text("Dodaj własną drużynę", fontSize = 20.sp,
                     fontWeight = FontWeight.Bold, color = Gold)
-                Text("Dowolna dyscyplina, dowolna rozgrywki lub liga!",
+                Text("Dowolna dyscyplina, dowolna liga lub rozgrywki!",
                     fontSize = 12.sp, color = TextGray)
                 Spacer(modifier = Modifier.height(20.dp))
 
@@ -1783,15 +1816,17 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                         showLogo = it; MatchPreferences.setShowLogo(context, it)
                         savedSnackbar = "✓ Zapisano"
                     }
-                    GoldDivider()
-                    SettingRow("📺", "Kanal TV", "Nazwa stacji w widgecie", showTv) {
-                        showTv = it; MatchPreferences.setShowTvChannel(context, it)
-                        savedSnackbar = "✓ Zapisano"
-                    }
-                    GoldDivider()
-                    SettingRow("📍", "Lokalizacja", "Miasto i stadion (4x2)", showVenue) {
-                        showVenue = it; MatchPreferences.setShowVenue(context, it)
-                        savedSnackbar = "✓ Zapisano"
+                    if (MatchPreferences.isPremium(context)) {
+                        GoldDivider()
+                        SettingRow("📺", "Kanał TV", "Nazwa stacji w widgecie", showTv) {
+                            showTv = it; MatchPreferences.setShowTvChannel(context, it)
+                            savedSnackbar = "✓ Zapisano"
+                        }
+                        GoldDivider()
+                        SettingRow("📍", "Lokalizacja", "Miasto i stadion (4x2)", showVenue) {
+                            showVenue = it; MatchPreferences.setShowVenue(context, it)
+                            savedSnackbar = "✓ Zapisano"
+                        }
                     }
                     GoldDivider()
                     SettingRow("🕐", "Format 24h", "21:30 zamiast 9:30 PM", use24h) {
@@ -1882,47 +1917,67 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Ikona wyjazdu
-            var awayIconPref by remember {
-                mutableStateOf(MatchPreferences.getAwayIcon(context))
-            }
-            Box(modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(20.dp))
-                .clip(RoundedCornerShape(20.dp)).background(CardGradient)) {
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text("✈️  Ikona wyjazdu", fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold, color = Gold)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text("Wyświetlana gdy drużyna gra na wyjeździe",
-                        fontSize = 11.sp, color = TextGray)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(
-                            AwayIcon.PLANE to "✈️ Samolot",
-                            AwayIcon.BUS to "🚌 Autokar",
-                            AwayIcon.CAR to "🚗 Auto"
-                        ).forEach { (icon, label) ->
-                            Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                                .background(if (awayIconPref == icon)
-                                    Brush.horizontalGradient(listOf(GoldDark, Gold))
-                                else Brush.horizontalGradient(listOf(NavyBorder, NavyBorder)))
-                                .clickable {
-                                    awayIconPref = icon
-                                    MatchPreferences.setAwayIcon(context, icon)
-                                    savedSnackbar = "✓ Zapisano"
-                                }.padding(vertical = 12.dp),
-                                contentAlignment = Alignment.Center) {
-                                Text(label, fontSize = 11.sp,
-                                    color = if (awayIconPref == icon) NavyDark else TextGray,
-                                    fontWeight = if (awayIconPref == icon)
-                                        FontWeight.Bold else FontWeight.Normal,
-                                    textAlign = TextAlign.Center)
+            if (MatchPreferences.isPremium(context)) {
+                // Ikona wyjazdu
+                var awayIconPref by remember {
+                    mutableStateOf(MatchPreferences.getAwayIcon(context))
+                }
+                Box(
+                    modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(20.dp)).background(CardGradient)
+                ) {
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                    Column(modifier = Modifier.padding(20.dp)) {
+                        Text(
+                            "✈️  Ikona wyjazdu", fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold, color = Gold
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
+                        Text(
+                            "Wyświetlana gdy drużyna gra na wyjeździe",
+                            fontSize = 11.sp, color = TextGray
+                        )
+                        Spacer(modifier = Modifier.height(16.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(
+                                AwayIcon.PLANE to "✈️ Samolot",
+                                AwayIcon.BUS to "🚌 Autokar",
+                                AwayIcon.CAR to "🚗 Auto"
+                            ).forEach { (icon, label) ->
+                                Box(
+                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                        .background(
+                                            if (awayIconPref == icon)
+                                                Brush.horizontalGradient(listOf(GoldDark, Gold))
+                                            else Brush.horizontalGradient(
+                                                listOf(
+                                                    NavyBorder,
+                                                    NavyBorder
+                                                )
+                                            )
+                                        )
+                                        .clickable {
+                                            awayIconPref = icon
+                                            MatchPreferences.setAwayIcon(context, icon)
+                                            savedSnackbar = "✓ Zapisano"
+                                        }.padding(vertical = 12.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        label, fontSize = 11.sp,
+                                        color = if (awayIconPref == icon) NavyDark else TextGray,
+                                        fontWeight = if (awayIconPref == icon)
+                                            FontWeight.Bold else FontWeight.Normal,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             }
                         }
                     }
                 }
+                Spacer(modifier = Modifier.height(16.dp))
             }
-            Spacer(modifier = Modifier.height(16.dp))
+
 
             // Własna grafika — widget Premium 4x2
             val teamId = loadTeamId(context)
@@ -2035,7 +2090,7 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                                 .padding(vertical = 10.dp),
                                 contentAlignment = Alignment.Center) {
                                 Text(if (logoPath != null) "Zmień własną grafikę"
-                                else "Wgraj własna grafikę",
+                                else "Wgraj własną grafikę",
                                     fontSize = 13.sp, color = Gold, fontWeight = FontWeight.Bold)
                             }
                             Spacer(modifier = Modifier.height(4.dp))
