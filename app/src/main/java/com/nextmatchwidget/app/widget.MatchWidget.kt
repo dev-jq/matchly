@@ -29,6 +29,7 @@ import com.nextmatchwidget.app.MatchPreferences
 import com.nextmatchwidget.app.R
 import com.nextmatchwidget.app.api.translateStage
 import com.nextmatchwidget.app.loadTeamId
+import com.nextmatchwidget.app.loadTeamType
 import com.nextmatchwidget.app.model.MatchStatus
 import com.nextmatchwidget.app.model.getPolishTvChannel
 import com.nextmatchwidget.app.repository.MatchRepository
@@ -66,6 +67,20 @@ private fun getMatchTeamInfo(context: Context, homeTeam: String, awayTeam: Strin
     if (teamId == -1) return MatchTeamInfo(homeTeam, awayTeam, true)
     val myTeam = ALL_TEAMS.find { it.id == teamId } ?: return MatchTeamInfo(homeTeam, awayTeam, true)
     val myDisplayName = myTeam.name
+
+    // ── Custom drużyna
+    if (loadTeamType(context) == com.nextmatchwidget.app.TeamType.CUSTOM) {
+        val customTeams = com.nextmatchwidget.app.loadCustomTeams(context)
+        val myCustomTeam = customTeams.find { it.id == teamId }
+        if (myCustomTeam != null) {
+            val isHome = homeTeam == myCustomTeam.name
+            return MatchTeamInfo(
+                myName = myCustomTeam.name,
+                rivalName = if (isHome) awayTeam else homeTeam,
+                isHome = isHome
+            )
+        }
+    }
 
     fun normalize(s: String): String = s.lowercase()
         .replace("ç","c").replace("ã","a").replace("á","a")
@@ -198,10 +213,23 @@ private fun Widget4x1(context: Context, result: MatchResult) {
         when (result) {
             is MatchResult.NoTeamSelected ->
                 InfoMessage("⚽", str(context, "Ustaw drużynę w aplikacji", "Set team in app"))
-            is MatchResult.Error ->
-                InfoMessage("⚠️", if (result.message == "NO_MATCHES")
-                    str(context, "Brak nadchodzących meczów", "No upcoming matches")
-            else str(context,"Brak danych dla wybranej drużyny","No data for selected team"))
+            is MatchResult.Error -> {
+                when {
+                    result.message.startsWith("THROTTLED:") -> {
+                        val minutes = result.message.substringAfter("THROTTLED:")
+                        InfoMessage("⏳",
+                            str(context,
+                                "Odśwież za $minutes min • 👑 Premium bez limitu",
+                                "Refresh in $minutes min • 👑 Premium = unlimited"))
+                    }
+                    result.message == "NO_MATCHES" ->
+                        InfoMessage("📅",
+                            str(context, "Brak nadchodzących meczów", "No upcoming matches"))
+                    else ->
+                        InfoMessage("⚠️",
+                            str(context, "Brak danych", "No data"))
+                }
+            }
             is MatchResult.NoInternet ->
                 if (result.cachedMatch != null) MatchContent4x1(context, result.cachedMatch, MatchPreferences.showLogo(context))
                 else InfoMessage("📡", str(context, "Brak połączenia", "No connection"))
@@ -256,9 +284,23 @@ private fun Widget2x1(context: Context, result: MatchResult) {
         contentAlignment = Alignment.CenterStart) {
         when (result) {
             is MatchResult.NoTeamSelected -> SmallInfoRow(str(context, "Ustaw drużynę", "Set team"))
-            is MatchResult.Error -> SmallInfoRow(if (result.message == "NO_MATCHES")
-                str(context, "Brak meczów", "No matches")
-                else str(context, "Brak danych", "No data"))
+            is MatchResult.Error -> {
+                when {
+                    result.message.startsWith("THROTTLED:") -> {
+                        val minutes = result.message.substringAfter("THROTTLED:")
+                        InfoMessage("⏳",
+                            str(context,
+                                "Odśwież za $minutes min • 👑 Premium bez limitu",
+                                "Refresh in $minutes min • 👑 Premium = unlimited"))
+                    }
+                    result.message == "NO_MATCHES" ->
+                        InfoMessage("📅",
+                            str(context, "Brak nadchodzących meczów", "No upcoming matches"))
+                    else ->
+                        InfoMessage("⚠️",
+                            str(context, "Brak danych", "No data"))
+                }
+            }
             is MatchResult.NoInternet ->
                 if (result.cachedMatch != null) SmallContent(context, result.cachedMatch)
                 else SmallInfoRow("Offline")
@@ -339,14 +381,25 @@ private fun Widget4x2(context: Context, result: MatchResult) {
         }
 
         if (match == null) {
-            val msg = when (result) {
-                is MatchResult.Error -> if (result.message == "NO_MATCHES")
-                    str(context,"Brak nadchodzących meczów","No upcoming matches")
-                else str(context,"Brak danych dla wybranej drużyny","No data for selected team")
-                is MatchResult.NoTeamSelected -> str(context,"Ustaw drużynę w aplikacji","Set team in app")
-                else -> str(context,"Brak danych dla wybranej drużyny","No data for selected team")
+            val msg: String = when (result) {
+                is MatchResult.Error -> when {
+                    result.message.startsWith("THROTTLED:") -> {
+                        val minutes = result.message.substringAfter("THROTTLED:")
+                        str(context,
+                            "Odśwież za $minutes min • 👑 Premium bez limitu",
+                            "Refresh in $minutes min • 👑 Premium = unlimited")
+                    }
+                    result.message == "NO_MATCHES" ->
+                        str(context, "Brak nadchodzących meczów", "No upcoming matches")
+                    else ->
+                        str(context, "Brak danych", "No data")
+                }
+                is MatchResult.NoTeamSelected ->
+                    str(context, "Ustaw drużynę w aplikacji", "Set team in app")
+                else ->
+                    str(context, "Brak danych dla wybranej drużyny", "No data for selected team")
             }
-            InfoMessage("⚽", msg)
+            InfoMessage(icon = "⚽", message = msg)
             return@Box
         }
 
@@ -549,7 +602,37 @@ private fun MatchStatusTextShort(
 
 // Refresh — czyści cache i aktualizuje wszystkie 3 widgety
 class RefreshAction : ActionCallback {
-    override suspend fun onAction(context: Context, glanceId: GlanceId, parameters: ActionParameters) {
+    override suspend fun onAction(
+        context: Context, glanceId: GlanceId, parameters: ActionParameters
+    ) {
+        val isPremium = MatchPreferences.isPremium(context)
+        val prefs = context.getSharedPreferences("widget_refresh", Context.MODE_PRIVATE)
+        val lastRefresh = prefs.getLong("last_refresh_${glanceId.hashCode()}", 0L)
+        val now = System.currentTimeMillis()
+
+        // Free: min 10 minut między odświeżeniami
+        // Premium: bez limitu
+        val cooldownMs = if (isPremium) 0L else 10 * 60 * 1000L
+        val timeSinceLast = now - lastRefresh
+
+        if (!isPremium && timeSinceLast < cooldownMs) {
+            // Za szybko — pokaż info w widgecie zamiast odpytywać API
+            val minutesLeft = ((cooldownMs - timeSinceLast) / 60000) + 1
+            MatchWidget().updateAll(context) // przerenderuj z flagą
+            MatchWidgetSmall().updateAll(context)
+            // Zapisz flagę "throttled" z czasem
+            prefs.edit()
+                .putLong("throttled_until", now + cooldownMs - timeSinceLast)
+                .apply()
+            return
+        }
+
+        // OK — odśwież normalnie
+        prefs.edit()
+            .putLong("last_refresh_${glanceId.hashCode()}", now)
+            .remove("throttled_until")
+            .apply()
+
         MatchRepository(context).clearCache()
         MatchWidget().updateAll(context)
         MatchWidgetSmall().updateAll(context)

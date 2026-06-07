@@ -23,11 +23,34 @@ sealed class MatchResult {
 
 class MatchRepository(private val context: Context) {
 
+    private fun isCacheFresh(context: Context): Boolean {
+        val teamId = loadTeamId(context)
+        val prefs = context.getSharedPreferences("match_cache_$teamId", Context.MODE_PRIVATE)
+        val savedAt = prefs.getLong("saved_at", 0L)
+        // Cache ważny 10 minut
+        return System.currentTimeMillis() - savedAt < 10 * 60 * 1000
+    }
     suspend fun getNextMyTeamMatch(): MatchResult {
         val teamId = loadTeamId(context)
         val teamType = loadTeamType(context)
-
         if (teamId == -1) return MatchResult.NoTeamSelected
+
+        // Jeśli cache świeży — nie odpytuj API
+        if (isCacheFresh(context)) {
+            val cached = loadMatchFromCache()
+            if (cached != null) return MatchResult.Success(cached)
+        }
+
+        // Sprawdź throttle dla free
+        /*val isPremium = MatchPreferences.isPremium(context)
+        if (!isPremium) {
+            val prefs = context.getSharedPreferences("widget_refresh", Context.MODE_PRIVATE)
+            val throttledUntil = prefs.getLong("throttled_until", 0L)
+            if (System.currentTimeMillis() < throttledUntil) {
+                val minutesLeft = ((throttledUntil - System.currentTimeMillis()) / 60000) + 1
+                return MatchResult.Error("THROTTLED:$minutesLeft")
+            }
+        }*/
 
         // Custom drużyna — pobierz z lokalnego terminarza
         if (teamType == TeamType.CUSTOM) {
@@ -177,6 +200,7 @@ class MatchRepository(private val context: Context) {
                 putString("status", match.status.name)
                 putInt("matchday", match.matchday ?: -1)
                 putString("stage", match.stage ?: "")
+                putLong("saved_at", System.currentTimeMillis())
                 apply()
             }
     }

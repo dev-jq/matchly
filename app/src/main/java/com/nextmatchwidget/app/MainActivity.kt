@@ -326,6 +326,35 @@ fun MatchlyApp() {
     var showMenu by remember { mutableStateOf(false) }
     // Dialog dodawania własnej drużyny dostępny z HomeScreen
     var showAddCustomFromHome by remember { mutableStateOf(false) }
+    var interstitialAd by remember { mutableStateOf<com.google.android.gms.ads.interstitial.InterstitialAd?>(null) }
+
+    // Załaduj interstitial przy starcie (tylko free)
+    LaunchedEffect(Unit) {
+        if (!MatchPreferences.isPremium(context)) {
+            com.google.android.gms.ads.interstitial.InterstitialAd.load(
+                context,
+                com.nextmatchwidget.app.BuildConfig.ADMOB_BANNER_ID,
+                com.google.android.gms.ads.AdRequest.Builder().build(),
+                object : com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback() {
+                    override fun onAdLoaded(ad: com.google.android.gms.ads.interstitial.InterstitialAd) {
+                        interstitialAd = ad
+                    }
+                    override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
+                        interstitialAd = null
+                    }
+                }
+            )
+        }
+    }
+
+    // Helper do pokazywania reklamy
+    val showAd: () -> Unit = {
+        val activity = context as? ComponentActivity
+        if (activity != null && interstitialAd != null && !MatchPreferences.isPremium(context)) {
+            interstitialAd!!.show(activity)
+            interstitialAd = null
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize().background(BgGradient)) {
         when (currentScreen) {
@@ -334,7 +363,14 @@ fun MatchlyApp() {
                 customTeams = customTeams,
                 onMenuToggle = { showMenu = !showMenu },
                 onNavigateToTeams = { currentScreen = "teams" },
-                onAddCustomTeam = { showAddCustomFromHome = true }
+                onAddCustomTeam = {
+                    if (customTeams.size < 1) {
+                        showAddCustomFromHome = true
+                    }
+                },
+                onNavigateToMatches = { currentScreen = "matches" },
+                onShowAd = showAd
+
             )
             "teams" -> TeamsScreen(
                 favoriteTeam = favoriteTeam,
@@ -342,6 +378,7 @@ fun MatchlyApp() {
                 onMenuToggle = { showMenu = !showMenu },
                 onNavigateToPremium = { currentScreen = "premium" },
                 onTeamSelected = { team ->
+                    showAd()
                     favoriteTeam = team
                     saveTeamId(context, team.id)
                     saveTeamType(context, team.type)
@@ -374,7 +411,8 @@ fun MatchlyApp() {
             )
             "matches" -> MatchesScreen(
                 customTeams = customTeams,
-                onMenuToggle = { showMenu = !showMenu }
+                onMenuToggle = { showMenu = !showMenu },
+                onShowAd = showAd
             )
             "settings" -> SettingsScreen(onMenuToggle = { showMenu = !showMenu })
             "premium" -> PremiumScreen(onMenuToggle = { showMenu = !showMenu })
@@ -388,6 +426,7 @@ fun MatchlyApp() {
                 hasExistingFavorite = favoriteTeam != null,
                 onDismiss = { showAddCustomFromHome = false },
                 onTeamAdded = { team ->
+                    showAd()
                     showAddCustomFromHome = false
                     val updated = customTeams + team
                     customTeams = updated
@@ -552,7 +591,9 @@ fun HomeScreen(
     customTeams: List<Team>,
     onMenuToggle: () -> Unit,
     onNavigateToTeams: () -> Unit,
-    onAddCustomTeam: () -> Unit
+    onAddCustomTeam: () -> Unit,
+    onNavigateToMatches: () -> Unit,
+    onShowAd: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -590,7 +631,7 @@ fun HomeScreen(
                                 )
                             }
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Moja drużyna", fontSize = 12.sp,
+                            Text("Obserwowana drużyna", fontSize = 12.sp,
                                 color = TextGray, fontWeight = FontWeight.Medium)
                         }
                         Spacer(modifier = Modifier.height(12.dp))
@@ -621,39 +662,81 @@ fun HomeScreen(
                     }
                 }
 
-                // PRAWY — Własna drużyna (otwiera dialog dodawania)
-                Box(modifier = Modifier.weight(1f)
+                // PRAWY — Własna drużyna / terminarz drużyny
+                val hasCustomTeam = customTeams.isNotEmpty()
+                val customTeam = customTeams.firstOrNull()
+                val customMatches = if (customTeam != null)
+                    loadCustomMatches(context, customTeam.id) else emptyList()
+                val nextMatch = customMatches
+                    .filter { it.date >= SimpleDateFormat("yyyy-MM-dd",
+                        Locale.getDefault()).format(Date()) }
+                    .sortedBy { "${it.date} ${it.time}" }
+                    .firstOrNull()
+
+                Box(modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 160.dp)
                     .shadow(8.dp, RoundedCornerShape(20.dp))
                     .clip(RoundedCornerShape(20.dp))
                     .background(CardGradient)
-                    .clickable { onAddCustomTeam() }
+                    .clickable {
+                        if (hasCustomTeam) onNavigateToMatches()
+                        else onAddCustomTeam()
+                    }
                 ) {
                     Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
-                    Column(modifier = Modifier.padding(16.dp)) {
+                    Column(
+                        modifier = Modifier
+                            .padding(16.dp)
+                            .fillMaxHeight(),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(modifier = Modifier.size(32.dp).clip(CircleShape)
                                 .background(Gold.copy(alpha = 0.15f)),
                                 contentAlignment = Alignment.Center) {
-                                Text("➕", fontSize = 16.sp)
+                                Text(if (hasCustomTeam) "📅" else "➕", fontSize = 16.sp)
                             }
                             Spacer(modifier = Modifier.width(8.dp))
-                            Text("Utwórz własną", fontSize = 12.sp,
-                                color = TextGray, fontWeight = FontWeight.Medium)
+                            Text(if (hasCustomTeam) "Własny terminarz" else "Własna drużyna",
+                                fontSize = 12.sp, color = TextGray, fontWeight = FontWeight.Medium)
                         }
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text("Dowolna drużyna", fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold, color = TextWhite)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("Każda dyscyplina drużynowa. Terminarz uzupełnisz w apce!",
-                            fontSize = 11.sp, color = TextGray)
+                        if (hasCustomTeam && customTeam != null) {
+                            Text(customTeam.name, fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold, color = TextWhite)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            if (nextMatch != null) {
+                                Text("${nextMatch.homeTeam} vs ${nextMatch.awayTeam}",
+                                    fontSize = 11.sp, color = TextLight,
+                                    maxLines = 1)
+                                Text("${nextMatch.date} • ${nextMatch.time}",
+                                    fontSize = 10.sp, color = TextGray)
+                            } else {
+                                Text("Brak zaplanowanych meczów",
+                                    fontSize = 11.sp, color = TextGray)
+                            }
+                        } else {
+                            Text("Własna drużyna", fontSize = 15.sp,
+                                fontWeight = FontWeight.Bold, color = TextWhite)
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Text("Dowolna dyscyplina i terminarz w apce!",
+                                fontSize = 11.sp, color = TextGray)
+                        }
                         Spacer(modifier = Modifier.height(16.dp))
-                        Box(modifier = Modifier.fillMaxWidth()
+                        Box(modifier = Modifier
+                            .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(NavyBorder)
-                            .padding(vertical = 8.dp),
+                            .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                            .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                            .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center) {
-                            Text("Dodaj", fontSize = 11.sp,
-                                color = Gold, fontWeight = FontWeight.Bold)
+                            Text(
+                                if (hasCustomTeam) "Uzupełnij" else "Dodaj",
+                                fontSize = 11.sp,
+                                color = NavyDark,
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
@@ -722,7 +805,7 @@ fun HomeScreen(
                         .clip(RoundedCornerShape(12.dp)),
                     factory = { ctx ->
                         com.google.android.gms.ads.AdView(ctx).apply {
-                            setAdSize(com.google.android.gms.ads.AdSize.BANNER)
+                            setAdSize(com.google.android.gms.ads.AdSize.MEDIUM_RECTANGLE)
                             adUnitId = BuildConfig.ADMOB_BANNER_ID
                             loadAd(com.google.android.gms.ads.AdRequest.Builder().build())
                         }
@@ -865,7 +948,7 @@ fun TeamsScreen(
         LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
             item {
                 Spacer(modifier = Modifier.height(20.dp))
-                AppHeader(onMenuToggle = onMenuToggle, subtitle = "Wybierz swoją drużynę")
+                AppHeader(onMenuToggle = onMenuToggle)
                 Spacer(modifier = Modifier.height(20.dp))
             }
 
@@ -1077,7 +1160,8 @@ fun TeamsScreen(
 @Composable
 fun MatchesScreen(
     customTeams: List<Team>,
-    onMenuToggle: () -> Unit
+    onMenuToggle: () -> Unit,
+    onShowAd: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val isPremium = MatchPreferences.isPremium(context)
@@ -1099,6 +1183,7 @@ fun MatchesScreen(
             existingMatch = editMatch,
             onDismiss = { showAddDialog = false; editMatch = null },
             onSave = { match ->
+                onShowAd()
                 val updated = if (editMatch != null) {
                     matches.map { if (it.id == match.id) match else it }
                 } else {
@@ -1147,7 +1232,7 @@ fun MatchesScreen(
         LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
             item {
                 Spacer(modifier = Modifier.height(20.dp))
-                AppHeader(onMenuToggle = onMenuToggle, subtitle = "Terminarz własnej drużyny")
+                AppHeader(onMenuToggle = onMenuToggle)
                 Spacer(modifier = Modifier.height(20.dp))
             }
 
@@ -1330,12 +1415,11 @@ fun AddMatchDialog(
     val context = LocalContext.current
     val teamId = loadTeamId(context)
 
-    var homeTeam by remember { mutableStateOf(existingMatch?.homeTeam ?: teamName) }
-    var awayTeam by remember { mutableStateOf(existingMatch?.awayTeam ?: "") }
+    var isHome by remember { mutableStateOf(true) }
+    var rival by remember { mutableStateOf("") }
+    var rivalError by remember { mutableStateOf(false) }
     var competition by remember { mutableStateOf(existingMatch?.competition ?: "") }
     var tvChannel by remember { mutableStateOf(existingMatch?.tvChannel ?: "") }
-    var homeError by remember { mutableStateOf(false) }
-    var awayError by remember { mutableStateOf(false) }
 
     // DatePicker state
     var showDatePicker by remember { mutableStateOf(false) }
@@ -1423,16 +1507,67 @@ fun AddMatchDialog(
                     fontSize = 11.sp, color = TextGray)
                 Spacer(modifier = Modifier.height(20.dp))
 
-                // Gospodarz
-                CustomField("Gospodarz *", homeTeam, "np. $teamName", homeError) {
-                    homeTeam = it; homeError = false }
-                if (homeError) Text("Wymagane", fontSize = 11.sp, color = Color.Red)
+                // Toggle Dom/Wyjazd
+                Text("Typ meczu", fontSize = 12.sp, color = Gold)
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (isHome) Gold else NavyBorder)
+                            .clickable { isHome = true }
+                            .padding(vertical = 14.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("🏠 Dom", fontSize = 13.sp,
+                            color = if (isHome) NavyDark else TextGray,
+                            fontWeight = FontWeight.Bold)
+                    }
+                    Box(
+                        modifier = Modifier.weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(if (!isHome) Gold else NavyBorder)
+                            .clickable { isHome = false }
+                            .padding(vertical = 14.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("✈️ Wyjazd", fontSize = 13.sp,
+                            color = if (!isHome) NavyDark else TextGray,
+                            fontWeight = FontWeight.Bold)
+                    }
+                }
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Gość
-                CustomField("Gość *", awayTeam, "np. Real Madryt", awayError) {
-                    awayTeam = it; awayError = false }
-                if (awayError) Text("Wymagane", fontSize = 11.sp, color = Color.Red)
+                Box(modifier = Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(NavyDark)
+                    .padding(12.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            if (isHome) teamName else (rival.ifBlank { "Rywal" }),
+                            fontSize = 13.sp, color = if (isHome) Gold else TextGray,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text("  vs  ", fontSize = 11.sp, color = TextGray)
+                        Text(
+                            if (isHome) (rival.ifBlank { "Rywal" }) else teamName,
+                            fontSize = 13.sp, color = if (!isHome) Gold else TextGray,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+                Spacer(modifier = Modifier.height(10.dp))
+
+                // Pole rywal
+                CustomField("Rywal *", rival, "np. FC Barcelona", rivalError) {
+                    rival = it; rivalError = false
+                }
+                if (rivalError) Text("Wymagane", fontSize = 11.sp, color = Color.Red)
                 Spacer(modifier = Modifier.height(10.dp))
 
                 Text("Data meczu *", fontSize = 12.sp, color = Gold)
@@ -1452,7 +1587,7 @@ fun AddMatchDialog(
                 }
                 Spacer(modifier = Modifier.height(10.dp))
 
-                Text("Godzina", fontSize = 12.sp, color = Gold)
+                Text("Godzina *", fontSize = 12.sp, color = Gold)
                 Spacer(modifier = Modifier.height(6.dp))
                 Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
                     .background(NavyDark).clickable { showTimePicker = true }.padding(14.dp)) {
@@ -1482,13 +1617,12 @@ fun AddMatchDialog(
                     Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
                         .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
                         .clickable {
-                            homeError = homeTeam.isBlank()
-                            awayError = awayTeam.isBlank()
-                            if (!homeError && !awayError && selectedDate.isNotEmpty()) {
+                            rivalError = rival.isBlank()
+                            if (!rivalError && selectedDate.isNotEmpty()) {
                                 onSave(CustomMatch(
                                     id = existingMatch?.id ?: System.currentTimeMillis(),
-                                    homeTeam = homeTeam.trim(),
-                                    awayTeam = awayTeam.trim(),
+                                    homeTeam = if (isHome) teamName else rival.trim(),
+                                    awayTeam = if (isHome) rival.trim() else teamName,
                                     date = selectedDate,
                                     time = selectedTime,
                                     competition = competition.trim().ifBlank { "Mecz towarzyski" },
@@ -1783,7 +1917,7 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         item {
             Spacer(modifier = Modifier.height(20.dp))
-            AppHeader(onMenuToggle = onMenuToggle, subtitle = "Konfiguracja widgetu")
+            AppHeader(onMenuToggle = onMenuToggle)
             Spacer(modifier = Modifier.height(24.dp))
         }
 
@@ -2189,7 +2323,7 @@ fun SettingRow(icon: String, title: String, subtitle: String,
 fun PremiumScreen(onMenuToggle: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
         Spacer(modifier = Modifier.height(20.dp))
-        AppHeader(onMenuToggle = onMenuToggle, subtitle = "Odblokuj pełne możliwości")
+        AppHeader(onMenuToggle = onMenuToggle)
         Spacer(modifier = Modifier.height(40.dp))
         PremiumFeatureCard()
     }
@@ -2234,7 +2368,7 @@ fun PremiumFeatureCard() {
 fun AboutScreen(onMenuToggle: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
         Spacer(modifier = Modifier.height(20.dp))
-        AppHeader(onMenuToggle = onMenuToggle, subtitle = "O aplikacji")
+        AppHeader(onMenuToggle = onMenuToggle)
         Spacer(modifier = Modifier.height(40.dp))
         Box(modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(20.dp))
             .clip(RoundedCornerShape(20.dp)).background(CardGradient)) {
@@ -2261,7 +2395,7 @@ fun PrivacyScreen(onMenuToggle: () -> Unit) {
     LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         item {
             Spacer(modifier = Modifier.height(20.dp))
-            AppHeader(onMenuToggle = onMenuToggle, subtitle = "Polityka prywatności")
+            AppHeader(onMenuToggle = onMenuToggle)
             Spacer(modifier = Modifier.height(24.dp))
         }
         item {
@@ -2317,7 +2451,7 @@ fun BannerAdView() {
         modifier = Modifier.fillMaxWidth().wrapContentHeight(),
         factory = { ctx ->
             com.google.android.gms.ads.AdView(ctx).apply {
-                setAdSize(com.google.android.gms.ads.AdSize.BANNER)
+                setAdSize(com.google.android.gms.ads.AdSize.MEDIUM_RECTANGLE)
                 // BuildConfig.ADMOB_BANNER_ID = test ID w debug, prawdziwe w release
                 adUnitId = com.nextmatchwidget.app.BuildConfig.ADMOB_BANNER_ID
                 loadAd(com.google.android.gms.ads.AdRequest.Builder().build())
