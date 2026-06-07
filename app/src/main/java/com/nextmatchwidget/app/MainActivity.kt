@@ -333,7 +333,7 @@ fun MatchlyApp() {
         if (!MatchPreferences.isPremium(context)) {
             com.google.android.gms.ads.interstitial.InterstitialAd.load(
                 context,
-                com.nextmatchwidget.app.BuildConfig.ADMOB_BANNER_ID,
+                BuildConfig.ADMOB_BANNER_ID,
                 com.google.android.gms.ads.AdRequest.Builder().build(),
                 object : com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback() {
                     override fun onAdLoaded(ad: com.google.android.gms.ads.interstitial.InterstitialAd) {
@@ -348,7 +348,7 @@ fun MatchlyApp() {
     }
 
     // Helper do pokazywania reklamy
-    val showAd: () -> Unit = {
+    val showAdv: () -> Unit = {
         val activity = context as? ComponentActivity
         if (activity != null && interstitialAd != null && !MatchPreferences.isPremium(context)) {
             interstitialAd!!.show(activity)
@@ -356,7 +356,9 @@ fun MatchlyApp() {
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize().background(BgGradient)) {
+    Box(modifier = Modifier
+        .fillMaxSize()
+        .background(BgGradient)) {
         when (currentScreen) {
             "home" -> HomeScreen(
                 favoriteTeam = favoriteTeam,
@@ -369,7 +371,7 @@ fun MatchlyApp() {
                     }
                 },
                 onNavigateToMatches = { currentScreen = "matches" },
-                onShowAd = showAd
+                onShowAdvert = showAdv
 
             )
             "teams" -> TeamsScreen(
@@ -378,7 +380,7 @@ fun MatchlyApp() {
                 onMenuToggle = { showMenu = !showMenu },
                 onNavigateToPremium = { currentScreen = "premium" },
                 onTeamSelected = { team ->
-                    showAd()
+                    showAdv()
                     favoriteTeam = team
                     saveTeamId(context, team.id)
                     saveTeamType(context, team.type)
@@ -412,7 +414,7 @@ fun MatchlyApp() {
             "matches" -> MatchesScreen(
                 customTeams = customTeams,
                 onMenuToggle = { showMenu = !showMenu },
-                onShowAd = showAd
+                onShowAdvert = showAdv
             )
             "settings" -> SettingsScreen(onMenuToggle = { showMenu = !showMenu })
             "premium" -> PremiumScreen(onMenuToggle = { showMenu = !showMenu })
@@ -426,7 +428,7 @@ fun MatchlyApp() {
                 hasExistingFavorite = favoriteTeam != null,
                 onDismiss = { showAddCustomFromHome = false },
                 onTeamAdded = { team ->
-                    showAd()
+                    showAdv()
                     showAddCustomFromHome = false
                     val updated = customTeams + team
                     customTeams = updated
@@ -442,11 +444,13 @@ fun MatchlyApp() {
 
         // Menu
         if (showMenu) {
-            Box(modifier = Modifier.fillMaxSize()
+            Box(modifier = Modifier
+                .fillMaxSize()
                 .background(Color.Black.copy(alpha = 0.6f))
                 .clickable { showMenu = false })
             Column(
-                modifier = Modifier.align(Alignment.TopEnd)
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
                     .padding(top = 70.dp, end = 16.dp)
                     .width(230.dp)
                     .shadow(16.dp, RoundedCornerShape(16.dp))
@@ -454,18 +458,34 @@ fun MatchlyApp() {
                     .background(NavyCard)
                     .padding(8.dp)
             ) {
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(GoldGradient))
                 Spacer(modifier = Modifier.height(8.dp))
                 MenuItemRow("🏠", "Strona główna") { showMenu = false; currentScreen = "home" }
                 GoldDivider()
                 MenuItemRow("⚙️", "Ustawienia") { showMenu = false; currentScreen = "settings" }
                 GoldDivider()
-                MenuItemRow("🤍", "Wybór drużyny") { showMenu = false; currentScreen = "teams" }
+                MenuItemRow(
+                    icon = "🤍",
+                    title = buildString {
+                        append("Wybór drużyny")
+                        favoriteTeam?.let { append("  ") }
+                    },
+                    badge = favoriteTeam?.shortName
+                ) { showMenu = false; currentScreen = "teams" }
+
                 // Terminarz tylko gdy są własne drużyny
                 if (customTeams.isNotEmpty()) {
                     GoldDivider()
-                    MenuItemRow("📅", "Terminarz drużyny") { showMenu = false; currentScreen = "matches" }
+                    MenuItemRow(
+                        icon = "📅",
+                        title = "Terminarz drużyny",
+                        badge = customTeams.firstOrNull()?.shortName
+                    ) { showMenu = false; currentScreen = "matches" }
                 }
+
                 if (!MatchPreferences.isPremium(context)) {
                     GoldDivider()
                     MenuItemRow("👑", "Premium") { showMenu = false; currentScreen = "premium" }
@@ -475,7 +495,10 @@ fun MatchlyApp() {
                 GoldDivider()
                 MenuItemRow("🔒", "Polityka prywatności") { showMenu = false; currentScreen = "privacy" }
                 Spacer(modifier = Modifier.height(8.dp))
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(GoldGradient))
             }
         }
     }
@@ -485,23 +508,44 @@ fun MatchlyApp() {
 
 @Composable
 fun GoldDivider() {
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp)
+    Box(modifier = Modifier
+        .fillMaxWidth()
+        .height(1.dp)
         .background(Gold.copy(alpha = 0.15f)))
 }
 
 @Composable
 fun GoldLineDivider() {
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+    Box(modifier = Modifier
+        .fillMaxWidth()
+        .height(1.dp)
+        .background(GoldGradient))
 }
 
 @Composable
-fun MenuItemRow(icon: String, text: String, onClick: () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth().clickable { onClick() }
-        .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically) {
+fun MenuItemRow(
+    icon: String,
+    title: String,
+    badge: String? = null,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable { onClick() }
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Text(icon, fontSize = 18.sp)
         Spacer(modifier = Modifier.width(12.dp))
-        Text(text, fontSize = 14.sp, color = TextWhite, fontWeight = FontWeight.Medium)
+        Text(title, fontSize = 14.sp, color = TextWhite,
+            modifier = Modifier.weight(1f))
+        // Badge ze skrótem drużyny
+        if (badge != null) {
+            Text("($badge)", fontSize = 12.sp, color = Gold,
+                fontWeight = FontWeight.Bold)
+        }
     }
 }
 
@@ -529,7 +573,8 @@ fun AppHeader(onMenuToggle: () -> Unit, subtitle: String = "Następny mecz w zas
                         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(subtitle, fontSize = 11.sp, color = TextGray, letterSpacing = 0.5.sp)
                         val isPremium = MatchPreferences.isPremium(LocalContext.current)
-                        Box(modifier = Modifier.clip(RoundedCornerShape(4.dp))
+                        Box(modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
                             .background(if (isPremium) GoldDark else NavyBorder)
                             .padding(horizontal = 6.dp, vertical = 2.dp)) {
                             Text(if (isPremium) "👑 Premium" else "Free",
@@ -540,13 +585,18 @@ fun AppHeader(onMenuToggle: () -> Unit, subtitle: String = "Następny mecz w zas
                     }
                 }
             }
-            Box(modifier = Modifier.size(40.dp).clip(RoundedCornerShape(10.dp))
-                .background(NavyCard).clickable { onMenuToggle() },
+            Box(modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(NavyCard)
+                .clickable { onMenuToggle() },
                 contentAlignment = Alignment.Center) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
                     repeat(3) {
-                        Box(modifier = Modifier.width(18.dp).height(2.dp)
+                        Box(modifier = Modifier
+                            .width(18.dp)
+                            .height(2.dp)
                             .background(Gold, RoundedCornerShape(1.dp)))
                     }
                 }
@@ -561,9 +611,13 @@ fun AppHeader(onMenuToggle: () -> Unit, subtitle: String = "Następny mecz w zas
 fun SectionHeader(icon: String, title: String) {
     Row(verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier.padding(vertical = 10.dp)) {
-        Box(modifier = Modifier.width(3.dp).height(18.dp)
-            .background(Brush.verticalGradient(listOf(Gold, GoldDark)),
-                RoundedCornerShape(2.dp)))
+        Box(modifier = Modifier
+            .width(3.dp)
+            .height(18.dp)
+            .background(
+                Brush.verticalGradient(listOf(Gold, GoldDark)),
+                RoundedCornerShape(2.dp)
+            ))
         Spacer(modifier = Modifier.width(8.dp))
         Text(icon, fontSize = 16.sp, color = Gold)
         Spacer(modifier = Modifier.width(6.dp))
@@ -574,7 +628,8 @@ fun SectionHeader(icon: String, title: String) {
 
 @Composable
 fun EmptySection(text: String) {
-    Box(modifier = Modifier.fillMaxWidth()
+    Box(modifier = Modifier
+        .fillMaxWidth()
         .clip(RoundedCornerShape(12.dp))
         .background(NavyCard.copy(alpha = 0.6f))
         .padding(20.dp),
@@ -593,11 +648,13 @@ fun HomeScreen(
     onNavigateToTeams: () -> Unit,
     onAddCustomTeam: () -> Unit,
     onNavigateToMatches: () -> Unit,
-    onShowAd: () -> Unit = {}
+    onShowAdvert: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
-    LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+    LazyColumn(modifier = Modifier
+        .fillMaxSize()
+        .padding(horizontal = 20.dp)) {
         item {
             Spacer(modifier = Modifier.height(20.dp))
             AppHeader(onMenuToggle = onMenuToggle)
@@ -610,16 +667,22 @@ fun HomeScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
 
                 // LEWY — Moja drużyna (serce SVG)
-                Box(modifier = Modifier.weight(1f)
+                Box(modifier = Modifier
+                    .weight(1f)
                     .shadow(8.dp, RoundedCornerShape(20.dp))
                     .clip(RoundedCornerShape(20.dp))
                     .background(CardGradient)
                     .clickable { onNavigateToTeams() }
                 ) {
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                    Box(modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(GoldGradient))
                     Column(modifier = Modifier.padding(16.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(32.dp).clip(CircleShape)
+                            Box(modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
                                 .background(Gold.copy(alpha = 0.15f)),
                                 contentAlignment = Alignment.Center) {
                                 Image(
@@ -648,10 +711,11 @@ fun HomeScreen(
                                 TeamType.CUSTOM -> "📋 Własna"
                             }, fontSize = 10.sp, color = Gold)
                         } else {
-                            Text("Nie masz wybranej drużyny do śledzenia", fontSize = 13.sp, color = TextGray)
+                            Text("Nie masz wybranej drużyny do obserwowania", fontSize = 13.sp, color = TextGray)
                         }
                         Spacer(modifier = Modifier.height(16.dp))
-                        Box(modifier = Modifier.fillMaxWidth()
+                        Box(modifier = Modifier
+                            .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
                             .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
                             .padding(vertical = 8.dp),
@@ -684,7 +748,10 @@ fun HomeScreen(
                         else onAddCustomTeam()
                     }
                 ) {
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                    Box(modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(GoldGradient))
                     Column(
                         modifier = Modifier
                             .padding(16.dp)
@@ -692,7 +759,9 @@ fun HomeScreen(
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(32.dp).clip(CircleShape)
+                            Box(modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
                                 .background(Gold.copy(alpha = 0.15f)),
                                 contentAlignment = Alignment.Center) {
                                 Text(if (hasCustomTeam) "📅" else "➕", fontSize = 16.sp)
@@ -747,9 +816,13 @@ fun HomeScreen(
         // Sekcja Jak dodać widget
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier.width(3.dp).height(18.dp)
-                    .background(Brush.verticalGradient(listOf(Gold, GoldDark)),
-                        RoundedCornerShape(2.dp)))
+                Box(modifier = Modifier
+                    .width(3.dp)
+                    .height(18.dp)
+                    .background(
+                        Brush.verticalGradient(listOf(Gold, GoldDark)),
+                        RoundedCornerShape(2.dp)
+                    ))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text("Jak dodać widget?", fontSize = 15.sp,
                     fontWeight = FontWeight.Bold, color = Gold)
@@ -769,12 +842,15 @@ fun HomeScreen(
                     Row(modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         rowItems.forEach { (icon, title, subtitle) ->
-                            Box(modifier = Modifier.weight(1f)
+                            Box(modifier = Modifier
+                                .weight(1f)
                                 .clip(RoundedCornerShape(14.dp))
                                 .background(NavyCard)
                                 .padding(14.dp)) {
                                 Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(modifier = Modifier.size(36.dp).clip(CircleShape)
+                                    Box(modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(CircleShape)
                                         .background(Gold.copy(alpha = 0.12f)),
                                         contentAlignment = Alignment.Center) {
                                         Text(icon, fontSize = 18.sp, color = TextWhite)
@@ -828,8 +904,8 @@ fun TeamsScreen(
     onNavigateToPremium: () -> Unit = {},
     onTeamSelected: (Team) -> Unit,
     onTeamRemoved: () -> Unit,
-    onCustomTeamAdded: (Team) -> Unit
-
+    onCustomTeamAdded: (Team) -> Unit,
+    onCustomTeamEdited: (List<Team>) -> Unit = {}
 ) {
     val context = LocalContext.current
     var searchQuery by remember { mutableStateOf("") }
@@ -838,6 +914,9 @@ fun TeamsScreen(
     var pendingTeamToSelect by remember { mutableStateOf<Team?>(null) }
     var showRemoveDialog by remember { mutableStateOf(false) }
     var showAddCustomDialog by remember { mutableStateOf(false) }
+    var editCustomTeam by remember { mutableStateOf<Team?>(null) }
+    var editCustomName by remember { mutableStateOf("") }
+    var editCustomShort by remember { mutableStateOf("") }
 
     val filteredClubs = remember(searchQuery) {
         val clubs = ALL_TEAMS.filter { it.type == TeamType.CLUB }
@@ -876,7 +955,8 @@ fun TeamsScreen(
             title = { Text("Usuń z ulubionych", color = TextWhite, fontWeight = FontWeight.Bold) },
             text = { Text("Czy chcesz usunąć ${favoriteTeam?.name}?", color = TextGray) },
             confirmButton = {
-                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                Box(modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
                     .background(Color.Red.copy(alpha = 0.7f))
                     .clickable { onTeamRemoved(); showRemoveDialog = false }
                     .padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -884,12 +964,75 @@ fun TeamsScreen(
                 }
             },
             dismissButton = {
-                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(NavyDark)
+                Box(modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(NavyDark)
                     .clickable { showRemoveDialog = false }
                     .padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text("Anuluj", color = TextGray, fontSize = 13.sp)
                 }
             })
+    }
+
+    if (editCustomTeam != null) {
+        val teamToEdit = editCustomTeam!!
+        Dialog(onDismissRequest = { editCustomTeam = null }) {
+            Box(modifier = Modifier
+                .clip(RoundedCornerShape(20.dp))
+                .background(NavyCard)) {
+                Column(modifier = Modifier.padding(24.dp)) {
+                    Box(modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(GoldGradient))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("Edytuj drużynę", fontSize = 18.sp,
+                        fontWeight = FontWeight.Bold, color = Gold)
+                    Spacer(modifier = Modifier.height(20.dp))
+                    CustomField("Nazwa", editCustomName, teamToEdit.name) {
+                        editCustomName = it
+                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    CustomField("Skrót (3 litery)", editCustomShort, teamToEdit.shortName) {
+                        if (it.length <= 3) editCustomShort = it.uppercase()
+                    }
+                    Spacer(modifier = Modifier.height(24.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Box(modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(NavyDark)
+                            .clickable { editCustomTeam = null }
+                            .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                            Text("Anuluj", color = TextGray, fontSize = 13.sp)
+                        }
+                        Box(modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                            .clickable {
+                                if (editCustomName.isNotBlank()) {
+                                    val updated = customTeams.map {
+                                        if (it.id == teamToEdit.id)
+                                            it.copy(
+                                                name = editCustomName.trim(),
+                                                shortName = editCustomShort.trim()
+                                                    .ifBlank { it.shortName }
+                                            )
+                                        else it
+                                    }
+                                    onCustomTeamEdited(updated)
+                                    editCustomTeam = null
+                                }
+                            }
+                            .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                            Text("Zapisz", color = NavyDark, fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     if (showAddCustomDialog) {
@@ -908,36 +1051,44 @@ fun TeamsScreen(
         AlertDialog(
             onDismissRequest = { showPremiumReplaceDialog = false; pendingTeamToSelect = null },
             containerColor = NavyCard,
-            title = { Text("Zmień drużynę?", color = TextWhite, fontWeight = FontWeight.Bold) },
+            title = { Text("Zacznij obserwować", color = TextWhite, fontWeight = FontWeight.Bold) },
             text = {
                 Column {
                     Text("Zastąpić ${favoriteTeam?.name} na ${pending.name}?", color = TextGray)
                 }
             },
             confirmButton = {
-                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                Box(modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
                     .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
                     .clickable {
                         onTeamRemoved()
                         onTeamSelected(pending)
                         showPremiumReplaceDialog = false
                         pendingTeamToSelect = null
-                    }.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    }
+                    .padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text("Zmień", color = NavyDark, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(NavyDark)
+                    Box(modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Gold.copy(alpha = 0.15f))
+                        .clickable {
+                            showPremiumReplaceDialog = false; pendingTeamToSelect =
+                            null; onNavigateToPremium()
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text("👑 Premium", color = Gold, fontSize = 13.sp)
+                    }
+                    Box(modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(NavyDark)
                         .clickable { showPremiumReplaceDialog = false; pendingTeamToSelect = null }
                         .padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text("Anuluj", color = TextGray, fontSize = 13.sp)
-                    }
-                    Box(modifier = Modifier.clip(RoundedCornerShape(8.dp))
-                        .background(Gold.copy(alpha = 0.15f))
-                        .clickable { showPremiumReplaceDialog = false; pendingTeamToSelect = null; onNavigateToPremium() }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        Text("👑 Premium", color = Gold, fontSize = 13.sp)
                     }
                 }
             }
@@ -945,7 +1096,9 @@ fun TeamsScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        LazyColumn(modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp)) {
             item {
                 Spacer(modifier = Modifier.height(20.dp))
                 AppHeader(onMenuToggle = onMenuToggle)
@@ -954,7 +1107,8 @@ fun TeamsScreen(
 
             // Wyszukiwarka
             item {
-                Box(modifier = Modifier.fillMaxWidth()
+                Box(modifier = Modifier
+                    .fillMaxWidth()
                     .clip(RoundedCornerShape(16.dp))
                     .background(NavyCard)
                     .padding(1.dp)) {
@@ -971,7 +1125,8 @@ fun TeamsScreen(
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 Text("✕", fontSize = 14.sp, color = TextGray,
-                                    modifier = Modifier.clickable { searchQuery = "" }
+                                    modifier = Modifier
+                                        .clickable { searchQuery = "" }
                                         .padding(end = 4.dp))
                             }
                         },
@@ -990,7 +1145,7 @@ fun TeamsScreen(
             }
 
             // ULUBIONE
-            item { SectionHeader("💖", "Ulubiona do śledzenia") }
+            item { SectionHeader("💖", "Ulubiona do obserwowania") }
             item {
                 if (favoriteTeam != null) {
                     val displayName = MatchPreferences.getCustomDisplayName(
@@ -999,7 +1154,15 @@ fun TeamsScreen(
                         team = favoriteTeam.copy(name = displayName),
                         isFavorite = true,
                         onClick = {},
-                        onLongPress = { showRemoveDialog = true }
+                        onLongPress = {
+                            if (favoriteTeam?.type == TeamType.CUSTOM) {
+                                editCustomTeam = favoriteTeam
+                                editCustomName = favoriteTeam?.name ?: ""
+                                editCustomShort = favoriteTeam?.shortName ?: ""
+                            } else {
+                                showRemoveDialog = true
+                            }
+                        }
                     )
                 } else {
                     EmptySection("Wybierz drużynę z listy poniżej")
@@ -1018,7 +1181,6 @@ fun TeamsScreen(
                     TeamListItem(
                         team = team.copy(name = displayName),
                         isFavorite = team.id == favoriteTeam?.id,
-                        //showCsvBadge = true,
                         onClick = {
                             when {
                                 team.id == favoriteTeam?.id -> {}
@@ -1026,7 +1188,15 @@ fun TeamsScreen(
                                 else -> onTeamSelected(team)
                             }
                         },
-                        onLongPress = { if (team.id == favoriteTeam?.id) showRemoveDialog = true }
+                        onLongPress = {
+                            if (team.type == TeamType.CUSTOM) {
+                                editCustomTeam = team
+                                editCustomName = team.name
+                                editCustomShort = team.shortName
+                            } else {
+                                if (team.id == favoriteTeam?.id) showRemoveDialog = true
+                            }
+                        }
                     )
                 }
             }
@@ -1075,7 +1245,9 @@ fun TeamsScreen(
             // Wyniki wyszukiwania
             if (noResults) {
                 item {
-                    Column(modifier = Modifier.fillMaxWidth().padding(32.dp),
+                    Column(modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(32.dp),
                         horizontalAlignment = Alignment.CenterHorizontally) {
                         Text("🔍", fontSize = 48.sp)
                         Spacer(modifier = Modifier.height(16.dp))
@@ -1117,7 +1289,9 @@ fun TeamsScreen(
                                     Text(letter.toString(), fontSize = 13.sp,
                                         fontWeight = FontWeight.Bold, color = Gold)
                                     Spacer(modifier = Modifier.width(8.dp))
-                                    Box(modifier = Modifier.weight(1f).height(1.dp)
+                                    Box(modifier = Modifier
+                                        .weight(1f)
+                                        .height(1.dp)
                                         .background(GoldGradientLeft))
                                 }
                             }
@@ -1145,9 +1319,12 @@ fun TeamsScreen(
         }
 
         // FAB
-        Box(modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp)
+        Box(modifier = Modifier
+            .align(Alignment.BottomEnd)
+            .padding(24.dp)
             .shadow(12.dp, CircleShape)
-            .size(60.dp).clip(CircleShape)
+            .size(60.dp)
+            .clip(CircleShape)
             .background(Brush.radialGradient(listOf(GoldLight, GoldDark)))
             .clickable { showAddCustomDialog = true },
             contentAlignment = Alignment.Center) {
@@ -1161,7 +1338,7 @@ fun TeamsScreen(
 fun MatchesScreen(
     customTeams: List<Team>,
     onMenuToggle: () -> Unit,
-    onShowAd: () -> Unit = {}
+    onShowAdvert: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val isPremium = MatchPreferences.isPremium(context)
@@ -1183,7 +1360,7 @@ fun MatchesScreen(
             existingMatch = editMatch,
             onDismiss = { showAddDialog = false; editMatch = null },
             onSave = { match ->
-                onShowAd()
+                onShowAdvert()
                 val updated = if (editMatch != null) {
                     matches.map { if (it.id == match.id) match else it }
                 } else {
@@ -1207,19 +1384,23 @@ fun MatchesScreen(
             text = { Text("${matchToDelete.homeTeam} vs ${matchToDelete.awayTeam}",
                 color = TextGray) },
             confirmButton = {
-                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                Box(modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
                     .background(Color.Red.copy(alpha = 0.7f))
                     .clickable {
                         val updated = matches.filter { it.id != matchToDelete.id }
                         matches = updated
                         saveCustomMatches(context, teamId, updated)
                         showDeleteConfirm = null
-                    }.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    }
+                    .padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text("Usuń", color = TextWhite, fontSize = 13.sp)
                 }
             },
             dismissButton = {
-                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(NavyDark)
+                Box(modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(NavyDark)
                     .clickable { showDeleteConfirm = null }
                     .padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text("Anuluj", color = TextGray, fontSize = 13.sp)
@@ -1229,7 +1410,9 @@ fun MatchesScreen(
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+        LazyColumn(modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp)) {
             item {
                 Spacer(modifier = Modifier.height(20.dp))
                 AppHeader(onMenuToggle = onMenuToggle)
@@ -1245,15 +1428,20 @@ fun MatchesScreen(
                 item {
                     val team = selectedTeam ?: return@item
 
-                    Box(modifier = Modifier.fillMaxWidth()
+                    Box(modifier = Modifier
+                        .fillMaxWidth()
                         .clip(RoundedCornerShape(16.dp))
                         .background(CardGradient)
                     ) {
-                        Box(modifier = Modifier.fillMaxWidth().height(1.dp)
+                        Box(modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
                             .background(GoldGradient))
                         Row(modifier = Modifier.padding(16.dp),
                             verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier.size(44.dp).clip(CircleShape)
+                            Box(modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
                                 .background(Gold.copy(alpha = 0.2f)),
                                 contentAlignment = Alignment.Center) {
                                 Text(team.shortName.take(3),
@@ -1276,15 +1464,31 @@ fun MatchesScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                         val progress = (matches.size.toFloat() / matchLimit).coerceIn(0f, 1f)
-                        Box(modifier = Modifier.fillMaxWidth().height(4.dp)
-                            .clip(RoundedCornerShape(2.dp)).background(NavyBorder)) {
-                            Box(modifier = Modifier.fillMaxWidth(progress).height(4.dp)
+                        Box(modifier = Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .clip(RoundedCornerShape(2.dp))
+                            .background(NavyBorder)) {
+                            Box(modifier = Modifier
+                                .fillMaxWidth(progress)
+                                .height(4.dp)
                                 .clip(RoundedCornerShape(2.dp))
-                                .background(if (progress >= 1f)
-                                    Brush.horizontalGradient(listOf(Color(0xFFFF5555), Color(0xFFFF5555)))
-                                else Brush.horizontalGradient(listOf(GoldDark, GoldLight))))
+                                .background(
+                                    if (progress >= 1f)
+                                        Brush.horizontalGradient(
+                                            listOf(
+                                                Color(0xFFFF5555),
+                                                Color(0xFFFF5555)
+                                            )
+                                        )
+                                    else Brush.horizontalGradient(listOf(GoldDark, GoldLight))
+                                ))
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Wersja Free = 5 meczów. 👑 Premium = 50 meczów.", fontSize = 11.sp, color = Gold)
+
                     if (matches.size >= matchLimit && !isPremium) {
                         Spacer(modifier = Modifier.height(8.dp))
                         Text("Limit osiągnięty. 👑 Premium = 50 meczów.",
@@ -1295,7 +1499,9 @@ fun MatchesScreen(
 
                 if (matches.isEmpty()) {
                     item {
-                        Column(modifier = Modifier.fillMaxWidth().padding(32.dp),
+                        Column(modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(32.dp),
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("📅", fontSize = 48.sp)
                             Spacer(modifier = Modifier.height(16.dp))
@@ -1310,6 +1516,9 @@ fun MatchesScreen(
                 } else {
                     item {
                         SectionHeader("📅", "Zaplanowane mecze")
+                        Text("Przytrzymaj mecz na liście, aby usunąć",
+                            fontSize = 11.sp, color = TextGray)
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
 
                     // Sortuj po dacie
@@ -1332,9 +1541,12 @@ fun MatchesScreen(
         // FAB dodaj mecz
         if (selectedTeam != null) {
             val atLimit = matches.size >= matchLimit
-            Box(modifier = Modifier.align(Alignment.BottomEnd).padding(24.dp)
+            Box(modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(24.dp)
                 .shadow(12.dp, CircleShape)
-                .size(60.dp).clip(CircleShape)
+                .size(60.dp)
+                .clip(CircleShape)
                 .background(
                     if (atLimit) Brush.radialGradient(listOf(NavyBorder, NavyCard))
                     else Brush.radialGradient(listOf(GoldLight, GoldDark))
@@ -1359,7 +1571,10 @@ fun MatchListItem(
     onEdit: (CustomMatch) -> Unit,
     onDelete: (CustomMatch) -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxWidth()
+    val context = LocalContext.current
+
+    Box(modifier = Modifier
+        .fillMaxWidth()
         .shadow(4.dp, RoundedCornerShape(16.dp))
         .clip(RoundedCornerShape(16.dp))
         .background(CardGradient)
@@ -1368,7 +1583,10 @@ fun MatchListItem(
             onLongClick = { onDelete(match) }
         )
     ) {
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+        Box(modifier = Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(GoldGradient))
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -1382,7 +1600,8 @@ fun MatchListItem(
                     Text(match.competition, fontSize = 11.sp, color = Gold)
                 }
                 // Edytuj przycisk
-                Box(modifier = Modifier.clip(RoundedCornerShape(8.dp))
+                Box(modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
                     .background(Gold.copy(alpha = 0.15f))
                     .clickable { onEdit(match) }
                     .padding(horizontal = 10.dp, vertical = 6.dp)) {
@@ -1390,7 +1609,9 @@ fun MatchListItem(
                 }
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Box(modifier = Modifier.fillMaxWidth().height(1.dp))
+            Box(modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp))
             Spacer(modifier = Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("📅 ${match.date}", fontSize = 12.sp, color = TextGray)
@@ -1398,7 +1619,9 @@ fun MatchListItem(
                 Text("🕐 ${match.time}", fontSize = 12.sp, color = Gold,
                     fontWeight = FontWeight.Bold)
                 Text("  •  ", fontSize = 12.sp, color = TextGray)
-                Text("📺 ${match.tvChannel}", fontSize = 11.sp, color = TextGray)
+                if (MatchPreferences.isPremium(context)) {
+                    Text("📺 ${match.tvChannel}", fontSize = 11.sp, color = TextGray)
+                }
             }
         }
     }
@@ -1468,19 +1691,27 @@ fun AddMatchDialog(
 
     if (showTimePicker) {
         Dialog(onDismissRequest = { showTimePicker = false }) {
-            Box(modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(NavyCard).padding(24.dp)) {
+            Box(modifier = Modifier
+                .clip(RoundedCornerShape(20.dp))
+                .background(NavyCard)
+                .padding(24.dp)) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("Wybierz godzinę", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Gold)
                     Spacer(modifier = Modifier.height(16.dp))
                     TimePicker(state = timePickerState)
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                            .background(NavyDark).clickable { showTimePicker = false }
+                        Box(modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(NavyDark)
+                            .clickable { showTimePicker = false }
                             .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
                             Text("Anuluj", color = TextGray)
                         }
-                        Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                        Box(modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
                             .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
                             .clickable { showTimePicker = false }
                             .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
@@ -1493,18 +1724,20 @@ fun AddMatchDialog(
     }
 
     Dialog(onDismissRequest = onDismiss) {
-        Box(modifier = Modifier.clip(RoundedCornerShape(24.dp)).background(NavyCard)) {
+        Box(modifier = Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(NavyCard)) {
             Column(modifier = Modifier.padding(24.dp)) {
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(GoldGradient))
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
                     if (existingMatch != null) "Edytuj mecz" else "Dodaj mecz",
                     fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Gold
                 )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text("Przytrzymaj mecz na liście, aby usunąć",
-                    fontSize = 11.sp, color = TextGray)
                 Spacer(modifier = Modifier.height(20.dp))
 
                 // Toggle Dom/Wyjazd
@@ -1515,7 +1748,8 @@ fun AddMatchDialog(
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Box(
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (isHome) Gold else NavyBorder)
                             .clickable { isHome = true }
@@ -1527,7 +1761,8 @@ fun AddMatchDialog(
                             fontWeight = FontWeight.Bold)
                     }
                     Box(
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
                             .background(if (!isHome) Gold else NavyBorder)
                             .clickable { isHome = false }
@@ -1541,7 +1776,8 @@ fun AddMatchDialog(
                 }
                 Spacer(modifier = Modifier.height(10.dp))
 
-                Box(modifier = Modifier.fillMaxWidth()
+                Box(modifier = Modifier
+                    .fillMaxWidth()
                     .clip(RoundedCornerShape(10.dp))
                     .background(NavyDark)
                     .padding(12.dp)) {
@@ -1572,8 +1808,12 @@ fun AddMatchDialog(
 
                 Text("Data meczu *", fontSize = 12.sp, color = Gold)
                 Spacer(modifier = Modifier.height(6.dp))
-                Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    .background(NavyDark).clickable { showDatePicker = true }.padding(14.dp)) {
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(NavyDark)
+                    .clickable { showDatePicker = true }
+                    .padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("📅", fontSize = 18.sp)
                         Spacer(modifier = Modifier.width(10.dp))
@@ -1589,8 +1829,12 @@ fun AddMatchDialog(
 
                 Text("Godzina *", fontSize = 12.sp, color = Gold)
                 Spacer(modifier = Modifier.height(6.dp))
-                Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    .background(NavyDark).clickable { showTimePicker = true }.padding(14.dp)) {
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(NavyDark)
+                    .clickable { showTimePicker = true }
+                    .padding(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("🕐", fontSize = 18.sp)
                         Spacer(modifier = Modifier.width(10.dp))
@@ -1603,34 +1847,46 @@ fun AddMatchDialog(
                     competition = it }
                 Spacer(modifier = Modifier.height(10.dp))
 
-                CustomField("Kanał TV", tvChannel, "np. Canal+, Eleven Sports") {
-                    tvChannel = it }
+                if (MatchPreferences.isPremium(context)) {
+                    CustomField("Kanał TV", tvChannel, "np. Canal+, Eleven Sports") {
+                        tvChannel = it
+                    }
+                }
 
                 Spacer(modifier = Modifier.height(24.dp))
 
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                        .background(NavyDark).clickable { onDismiss() }
+                    Box(modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(NavyDark)
+                        .clickable { onDismiss() }
                         .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
                         Text("Anuluj", color = TextGray, fontSize = 13.sp)
                     }
-                    Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    Box(modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
                         .clickable {
                             rivalError = rival.isBlank()
                             if (!rivalError && selectedDate.isNotEmpty()) {
-                                onSave(CustomMatch(
-                                    id = existingMatch?.id ?: System.currentTimeMillis(),
-                                    homeTeam = if (isHome) teamName else rival.trim(),
-                                    awayTeam = if (isHome) rival.trim() else teamName,
-                                    date = selectedDate,
-                                    time = selectedTime,
-                                    competition = competition.trim().ifBlank { "Mecz towarzyski" },
-                                    tvChannel = tvChannel.trim().ifBlank { "-" },
-                                    teamId = teamId
-                                ))
+                                onSave(
+                                    CustomMatch(
+                                        id = existingMatch?.id ?: System.currentTimeMillis(),
+                                        homeTeam = if (isHome) teamName else rival.trim(),
+                                        awayTeam = if (isHome) rival.trim() else teamName,
+                                        date = selectedDate,
+                                        time = selectedTime,
+                                        competition = competition.trim()
+                                            .ifBlank { "Mecz towarzyski" },
+                                        tvChannel = tvChannel.trim().ifBlank { "-" },
+                                        teamId = teamId
+                                    )
+                                )
                             }
-                        }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                        }
+                        .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
                         Text("Zapisz", color = NavyDark, fontSize = 13.sp,
                             fontWeight = FontWeight.Bold)
                     }
@@ -1650,15 +1906,21 @@ fun PremiumTeamCard(
     onClick: () -> Unit,
     onLongPress: () -> Unit
 ) {
-    Box(modifier = Modifier.fillMaxWidth()
+    Box(modifier = Modifier
+        .fillMaxWidth()
         .shadow(8.dp, RoundedCornerShape(20.dp))
         .clip(RoundedCornerShape(20.dp))
         .background(CardGradient)
         .combinedClickable(onClick = onClick, onLongClick = onLongPress)
     ) {
-        Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+        Box(modifier = Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(GoldGradient))
         Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier.size(52.dp).clip(CircleShape)
+            Box(modifier = Modifier
+                .size(52.dp)
+                .clip(CircleShape)
                 .background(Brush.radialGradient(listOf(Gold.copy(alpha = 0.3f), NavyDark))),
                 contentAlignment = Alignment.Center) {
                 Text(team.shortName.take(3), fontSize = 13.sp,
@@ -1670,7 +1932,9 @@ fun PremiumTeamCard(
                 Spacer(modifier = Modifier.height(2.dp))
                 Text("${team.country} ${team.league}", fontSize = 12.sp, color = TextGray)
                 Spacer(modifier = Modifier.height(6.dp))
-                Box(modifier = Modifier.height(1.dp).fillMaxWidth(0.6f)
+                Box(modifier = Modifier
+                    .height(1.dp)
+                    .fillMaxWidth(0.6f)
                     .background(GoldGradientLeft))
                 Spacer(modifier = Modifier.height(6.dp))
                 Text(when (team.type) {
@@ -1698,18 +1962,22 @@ fun TeamListItem(
     team: Team,
     isFavorite: Boolean,
     onClick: () -> Unit,
-    onLongPress: () -> Unit = {},
-    showCsvBadge: Boolean = false
+    onLongPress: () -> Unit = {}
 ) {
-    Row(modifier = Modifier.fillMaxWidth()
+    Row(modifier = Modifier
+        .fillMaxWidth()
         .combinedClickable(onClick = onClick, onLongClick = onLongPress)
         .padding(vertical = 10.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically) {
 
-        Box(modifier = Modifier.size(44.dp).clip(CircleShape)
-            .background(if (isFavorite)
-                Brush.radialGradient(listOf(Gold.copy(alpha = 0.4f), NavyCard))
-            else Brush.radialGradient(listOf(NavyBorder, NavyCard))),
+        Box(modifier = Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(
+                if (isFavorite)
+                    Brush.radialGradient(listOf(Gold.copy(alpha = 0.4f), NavyCard))
+                else Brush.radialGradient(listOf(NavyBorder, NavyCard))
+            ),
             contentAlignment = Alignment.Center) {
             Text(team.shortName.take(3).uppercase(), fontSize = 10.sp,
                 fontWeight = FontWeight.Bold, color = if (isFavorite) Gold else TextGray)
@@ -1723,7 +1991,8 @@ fun TeamListItem(
                     fontWeight = if (isFavorite) FontWeight.Bold else FontWeight.Normal,
                     color = if (isFavorite) Gold else TextWhite)
             }
-            Text("${team.country} ${team.league}", fontSize = 11.sp, color = TextGray)
+            Spacer(modifier = Modifier.height(4.dp))
+            Text("${team.country}  ${team.league}", fontSize = 11.sp, color = TextGray)
         }
 
         if (isFavorite) {
@@ -1736,7 +2005,9 @@ fun TeamListItem(
             )
         }
     }
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp)
+    Box(modifier = Modifier
+        .fillMaxWidth()
+        .height(1.dp)
         .background(NavyBorder.copy(alpha = 0.5f)))
 }
 
@@ -1748,13 +2019,19 @@ fun PremiumDialog(
     onNavigateToPremium: () -> Unit = {}
 ) {
     Dialog(onDismissRequest = onDismiss) {
-        Box(modifier = Modifier.clip(RoundedCornerShape(24.dp))
-            .background(NavyCard).padding(2.dp)) {
-            Box(modifier = Modifier.clip(RoundedCornerShape(22.dp))
+        Box(modifier = Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(NavyCard)
+            .padding(2.dp)) {
+            Box(modifier = Modifier
+                .clip(RoundedCornerShape(22.dp))
                 .background(CardGradient)) {
                 Column(modifier = Modifier.padding(28.dp),
                     horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                    Box(modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(GoldGradient))
                     Spacer(modifier = Modifier.height(20.dp))
                     Text("👑", fontSize = 48.sp)
                     Spacer(modifier = Modifier.height(12.dp))
@@ -1764,10 +2041,12 @@ fun PremiumDialog(
                     Text("Wersja darmowa pozwala śledzić tylko 1 drużynę.",
                         fontSize = 13.sp, color = TextGray, textAlign = TextAlign.Center)
                     Spacer(modifier = Modifier.height(24.dp))
-                    Box(modifier = Modifier.fillMaxWidth()
+                    Box(modifier = Modifier
+                        .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
                         .background(Brush.horizontalGradient(listOf(GoldDark, Gold, GoldLight)))
-                        .clickable { onNavigateToPremium() }.padding(vertical = 14.dp),
+                        .clickable { onNavigateToPremium() }
+                        .padding(vertical = 14.dp),
                         contentAlignment = Alignment.Center) {
                         Text("PRZEJDZ NA PREMIUM", fontSize = 14.sp,
                             fontWeight = FontWeight.Bold, color = NavyDark,
@@ -1777,7 +2056,10 @@ fun PremiumDialog(
                     Text("Nie teraz", fontSize = 13.sp, color = TextGray,
                         modifier = Modifier.clickable { onDismiss() })
                     Spacer(modifier = Modifier.height(8.dp))
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                    Box(modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(GoldGradient))
                 }
             }
         }
@@ -1795,20 +2077,17 @@ fun AddCustomTeamDialog(
     var teamName by remember { mutableStateOf("") }
     var teamShortName by remember { mutableStateOf("") }
     var leagueName by remember { mutableStateOf("") }
-    var selectedCsvUri by remember { mutableStateOf<Uri?>(null) }
-    var csvFileName by remember { mutableStateOf("") }
     var nameError by remember { mutableStateOf(false) }
 
-    //val csvLauncher = rememberLauncherForActivityResult(
-        //ActivityResultContracts.GetContent()) { uri ->
-        //uri?.let { selectedCsvUri = it
-            //csvFileName = it.lastPathSegment?.substringAfterLast("/") ?: "terminarz.csv" }
-    //}
-
     Dialog(onDismissRequest = onDismiss) {
-        Box(modifier = Modifier.clip(RoundedCornerShape(24.dp)).background(NavyCard)) {
+        Box(modifier = Modifier
+            .clip(RoundedCornerShape(24.dp))
+            .background(NavyCard)) {
             Column(modifier = Modifier.padding(24.dp)) {
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(GoldGradient))
                 Spacer(modifier = Modifier.height(16.dp))
                 Text("Dodaj własną drużynę", fontSize = 20.sp,
                     fontWeight = FontWeight.Bold, color = Gold)
@@ -1826,47 +2105,34 @@ fun AddCustomTeamDialog(
                 Spacer(modifier = Modifier.height(12.dp))
                 CustomField("Liga / Rozgrywki", leagueName, "np. Ekstraklasa") { leagueName = it }
                 Spacer(modifier = Modifier.height(12.dp))
-
-                // CSV upload
-                //Text("Terminarz CSV", fontSize = 12.sp, color = Gold)
-                //Spacer(modifier = Modifier.height(6.dp))
-                //Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    //.background(if (selectedCsvUri != null) Gold.copy(alpha = 0.1f) else NavyDark)
-                    //.clickable { csvLauncher.launch("text/*") }.padding(14.dp)) {
-                    //Row(verticalAlignment = Alignment.CenterVertically) {
-                        //Text(if (selectedCsvUri != null) "✅" else "📂", fontSize = 20.sp)
-                        //Spacer(modifier = Modifier.width(10.dp))
-                        //Column {
-                            //Text(if (selectedCsvUri != null) csvFileName else "Wybierz plik CSV",
-                                //fontSize = 13.sp, color = if (selectedCsvUri != null) Gold else TextGray)
-                            //Text("Format: data,godz,gospodarz,gosc,kanal",
-                                //fontSize = 10.sp, color = TextGray)
-                        //}
-                    //}
-                //}
-                //Text("Opcjonalny — mozesz dodac pozniej",
-                    //fontSize = 10.sp, color = TextGray,
-                    //modifier = Modifier.padding(top = 4.dp))
-
-                Spacer(modifier = Modifier.height(24.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
-                        .background(NavyDark).clickable { onDismiss() }
+                    Box(modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(NavyDark)
+                        .clickable { onDismiss() }
                         .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
                         Text("Anuluj", color = TextGray, fontSize = 13.sp)
                     }
-                    Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(12.dp))
+                    Box(modifier = Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(12.dp))
                         .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
                         .clickable {
                             if (teamName.isBlank()) nameError = true
-                            else onTeamAdded(Team(
-                                id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
-                                name = teamName.trim(),
-                                shortName = teamShortName.ifBlank { teamName.take(3).uppercase() },
-                                league = leagueName.ifBlank { "Własna liga" },
-                                country = "🏳️", type = TeamType.CUSTOM,
-                                csvUri = selectedCsvUri?.toString()))
-                        }.padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
+                            else onTeamAdded(
+                                Team(
+                                    id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
+                                    name = teamName.trim(),
+                                    shortName = teamShortName.ifBlank {
+                                        teamName.take(3).uppercase()
+                                    },
+                                    league = leagueName.ifBlank { "Własna liga" },
+                                    country = "🏳️", type = TeamType.CUSTOM
+                                )
+                            )
+                        }
+                        .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
                         Text("Dodaj", color = NavyDark, fontSize = 13.sp,
                             fontWeight = FontWeight.Bold)
                     }
@@ -1914,7 +2180,9 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
         mutableStateOf(MatchPreferences.getWidgetBgColor(context))
     }
 
-    LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+    LazyColumn(modifier = Modifier
+        .fillMaxSize()
+        .padding(horizontal = 20.dp)) {
         item {
             Spacer(modifier = Modifier.height(20.dp))
             AppHeader(onMenuToggle = onMenuToggle)
@@ -1927,7 +2195,8 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                     kotlinx.coroutines.delay(2500)
                     savedSnackbar = ""
                 }
-                Box(modifier = Modifier.fillMaxWidth()
+                Box(modifier = Modifier
+                    .fillMaxWidth()
                     .clip(RoundedCornerShape(12.dp))
                     .background(Gold.copy(alpha = 0.2f))
                     .padding(14.dp)) {
@@ -1940,9 +2209,15 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
 
         item {
             // Karta ustawień widgetu
-            Box(modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(20.dp))
-                .clip(RoundedCornerShape(20.dp)).background(CardGradient)) {
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+            Box(modifier = Modifier
+                .fillMaxWidth()
+                .shadow(8.dp, RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(20.dp))
+                .background(CardGradient)) {
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(GoldGradient))
                 Column(modifier = Modifier.padding(20.dp)) {
                     Text("Wygląd widgetu", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Gold)
                     Spacer(modifier = Modifier.height(16.dp))
@@ -1975,15 +2250,22 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
         item {
             // Kolor tła widgetu — tylko Premium
             if (MatchPreferences.isPremium(context)) {
-                Box(modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(20.dp))
-                    .clip(RoundedCornerShape(20.dp)).background(CardGradient)) {
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .shadow(8.dp, RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(CardGradient)) {
+                    Box(modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(GoldGradient))
                     Column(modifier = Modifier.padding(20.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("🎨  Kolor tła widgetu", fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold, color = Gold)
                             Spacer(modifier = Modifier.width(8.dp))
-                            Box(modifier = Modifier.clip(RoundedCornerShape(4.dp))
+                            Box(modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
                                 .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
                                 .padding(horizontal = 6.dp, vertical = 2.dp)) {
                                 Text("👑", fontSize = 9.sp, color = NavyDark)
@@ -2005,12 +2287,16 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             colors.forEach { (colorInt, name) ->
                                 val col = Color(colorInt.toLong() and 0xFFFFFFFFL)
-                                Box(modifier = Modifier.weight(1f).height(40.dp)
+                                Box(modifier = Modifier
+                                    .weight(1f)
+                                    .height(40.dp)
                                     .clip(RoundedCornerShape(8.dp))
                                     .background(col)
-                                    .then(if (selectedColor == colorInt)
-                                        Modifier.border(2.dp, Gold, RoundedCornerShape(8.dp))
-                                    else Modifier)
+                                    .then(
+                                        if (selectedColor == colorInt)
+                                            Modifier.border(2.dp, Gold, RoundedCornerShape(8.dp))
+                                        else Modifier
+                                    )
                                     .clickable {
                                         selectedColor = colorInt
                                         MatchPreferences.setWidgetBgColor(context, colorInt)
@@ -2027,9 +2313,15 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
             Spacer(modifier = Modifier.height(16.dp))
 
             // Przezroczystość
-            Box(modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(20.dp))
-                .clip(RoundedCornerShape(20.dp)).background(CardGradient)) {
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+            Box(modifier = Modifier
+                .fillMaxWidth()
+                .shadow(8.dp, RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(20.dp))
+                .background(CardGradient)) {
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(GoldGradient))
                 Column(modifier = Modifier.padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("🎨", fontSize = 20.sp)
@@ -2057,10 +2349,16 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                     mutableStateOf(MatchPreferences.getAwayIcon(context))
                 }
                 Box(
-                    modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(20.dp))
-                        .clip(RoundedCornerShape(20.dp)).background(CardGradient)
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .shadow(8.dp, RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(CardGradient)
                 ) {
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                    Box(modifier = Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(GoldGradient))
                     Column(modifier = Modifier.padding(20.dp)) {
                         Text(
                             "✈️  Ikona wyjazdu", fontSize = 16.sp,
@@ -2079,7 +2377,9 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                                 AwayIcon.CAR to "🚗 Auto"
                             ).forEach { (icon, label) ->
                                 Box(
-                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
                                         .background(
                                             if (awayIconPref == icon)
                                                 Brush.horizontalGradient(listOf(GoldDark, Gold))
@@ -2094,7 +2394,8 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                                             awayIconPref = icon
                                             MatchPreferences.setAwayIcon(context, icon)
                                             savedSnackbar = "✓ Zapisano"
-                                        }.padding(vertical = 12.dp),
+                                        }
+                                        .padding(vertical = 12.dp),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
@@ -2135,9 +2436,14 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
             // Dialog potwierdzenia praw
             if (showLogoConfirmDialog && pendingLogoUri != null) {
                 Dialog(onDismissRequest = { showLogoConfirmDialog = false; pendingLogoUri = null }) {
-                    Box(modifier = Modifier.clip(RoundedCornerShape(20.dp)).background(NavyCard)) {
+                    Box(modifier = Modifier
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(NavyCard)) {
                         Column(modifier = Modifier.padding(24.dp)) {
-                            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                            Box(modifier = Modifier
+                                .fillMaxWidth()
+                                .height(1.dp)
+                                .background(GoldGradient))
                             Spacer(modifier = Modifier.height(16.dp))
                             Text("⚖️  Oświadczenie", fontSize = 16.sp,
                                 fontWeight = FontWeight.Bold, color = Gold)
@@ -2152,18 +2458,25 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                             )
                             Spacer(modifier = Modifier.height(20.dp))
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                Box(modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
                                     .background(NavyDark)
-                                    .clickable { showLogoConfirmDialog = false; pendingLogoUri = null }
+                                    .clickable {
+                                        showLogoConfirmDialog = false; pendingLogoUri = null
+                                    }
                                     .padding(vertical = 12.dp),
                                     contentAlignment = Alignment.Center) {
                                     Text("Anuluj", color = TextGray, fontSize = 13.sp)
                                 }
-                                Box(modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                Box(modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
                                     .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
                                     .clickable {
                                         val savedPath = MatchPreferences.saveCustomLogoFromUri(
-                                            context, teamId, pendingLogoUri!!)
+                                            context, teamId, pendingLogoUri!!
+                                        )
                                         if (savedPath != null) logoPath = savedPath
                                         showLogoConfirmDialog = false
                                         pendingLogoUri = null
@@ -2179,11 +2492,15 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                 }
             }
 
-            Box(modifier = Modifier.fillMaxWidth()
+            Box(modifier = Modifier
+                .fillMaxWidth()
                 .shadow(8.dp, RoundedCornerShape(20.dp))
                 .clip(RoundedCornerShape(20.dp))
                 .background(CardGradient)) {
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(GoldGradient))
                 Column(modifier = Modifier.padding(20.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("🖼️", fontSize = 20.sp)
@@ -2194,7 +2511,8 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                             Text("Widoczna w widgecie Premium 4x2",
                                 fontSize = 11.sp, color = TextGray)
                         }
-                        Box(modifier = Modifier.clip(RoundedCornerShape(6.dp))
+                        Box(modifier = Modifier
+                            .clip(RoundedCornerShape(6.dp))
                             .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
                             .padding(horizontal = 8.dp, vertical = 3.dp)) {
                             Text("👑 Premium", fontSize = 10.sp, color = NavyDark,
@@ -2205,19 +2523,24 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                     Row(modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier.size(56.dp).clip(RoundedCornerShape(12.dp))
+                        Box(modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(NavyDark), contentAlignment = Alignment.Center) {
                             if (logoPath != null) {
                                 Image(
                                     painter = rememberAsyncImagePainter(logoPath),
                                     contentDescription = "Grafika",
-                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)))
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .clip(RoundedCornerShape(12.dp)))
                             } else {
                                 Text("🖼️", fontSize = 24.sp)
                             }
                         }
                         Column(modifier = Modifier.weight(1f)) {
-                            Box(modifier = Modifier.fillMaxWidth()
+                            Box(modifier = Modifier
+                                .fillMaxWidth()
                                 .clip(RoundedCornerShape(10.dp))
                                 .background(Gold.copy(alpha = 0.15f))
                                 .clickable { logoLauncher.launch("image/*") }
@@ -2232,7 +2555,8 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                                 fontSize = 10.sp, color = TextGray)
                         }
                         if (logoPath != null) {
-                            Box(modifier = Modifier.clip(RoundedCornerShape(6.dp))
+                            Box(modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
                                 .background(Color.Red.copy(alpha = 0.2f))
                                 .clickable {
                                     MatchPreferences.clearCustomLogo(context, teamId)
@@ -2254,9 +2578,15 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
 
         item {
             // Język
-            Box(modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(20.dp))
-                .clip(RoundedCornerShape(20.dp)).background(CardGradient)) {
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+            Box(modifier = Modifier
+                .fillMaxWidth()
+                .shadow(8.dp, RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(20.dp))
+                .background(CardGradient)) {
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(GoldGradient))
                 Column(modifier = Modifier.padding(20.dp)) {
                     Text("🌍  Język aplikacji", fontSize = 16.sp,
                         fontWeight = FontWeight.Bold, color = Gold)
@@ -2264,16 +2594,25 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         listOf("pl" to "🇵🇱  PL", "en" to "🏴  EN")
                             .forEach { (code, label) ->
-                                Box(modifier = Modifier.weight(1f)
+                                Box(modifier = Modifier
+                                    .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(if (language == code)
-                                        Brush.horizontalGradient(listOf(GoldDark, Gold))
-                                    else Brush.horizontalGradient(listOf(NavyBorder, NavyBorder)))
+                                    .background(
+                                        if (language == code)
+                                            Brush.horizontalGradient(listOf(GoldDark, Gold))
+                                        else Brush.horizontalGradient(
+                                            listOf(
+                                                NavyBorder,
+                                                NavyBorder
+                                            )
+                                        )
+                                    )
                                     .clickable {
                                         language = code
                                         MatchPreferences.setAppLanguage(context, code)
                                         (context as? ComponentActivity)?.recreate()
-                                    }.padding(vertical = 12.dp),
+                                    }
+                                    .padding(vertical = 12.dp),
                                     contentAlignment = Alignment.Center) {
                                     Text(label, fontSize = 13.sp,
                                         color = if (language == code) NavyDark else TextGray,
@@ -2288,8 +2627,11 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
         }
 
         item {
-            Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                .background(Gold.copy(alpha = 0.08f)).padding(16.dp)) {
+            Box(modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Gold.copy(alpha = 0.08f))
+                .padding(16.dp)) {
                 Text("Zmiany zostaną zastosowane po odswieżeniu widgetu",
                     fontSize = 12.sp, color = TextGray, textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth())
@@ -2302,7 +2644,9 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
 @Composable
 fun SettingRow(icon: String, title: String, subtitle: String,
                checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
+    Row(modifier = Modifier
+        .fillMaxWidth()
+        .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically) {
         Text(icon, fontSize = 20.sp)
         Spacer(modifier = Modifier.width(12.dp))
@@ -2321,7 +2665,9 @@ fun SettingRow(icon: String, title: String, subtitle: String,
 
 @Composable
 fun PremiumScreen(onMenuToggle: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+    Column(modifier = Modifier
+        .fillMaxSize()
+        .padding(20.dp)) {
         Spacer(modifier = Modifier.height(20.dp))
         AppHeader(onMenuToggle = onMenuToggle)
         Spacer(modifier = Modifier.height(40.dp))
@@ -2331,9 +2677,15 @@ fun PremiumScreen(onMenuToggle: () -> Unit) {
 
 @Composable
 fun PremiumFeatureCard() {
-    Box(modifier = Modifier.fillMaxWidth().shadow(16.dp, RoundedCornerShape(24.dp))
-        .clip(RoundedCornerShape(24.dp)).background(CardGradient)) {
-        Box(modifier = Modifier.fillMaxWidth().height(2.dp).background(GoldGradient))
+    Box(modifier = Modifier
+        .fillMaxWidth()
+        .shadow(16.dp, RoundedCornerShape(24.dp))
+        .clip(RoundedCornerShape(24.dp))
+        .background(CardGradient)) {
+        Box(modifier = Modifier
+            .fillMaxWidth()
+            .height(2.dp)
+            .background(GoldGradient))
         Column(modifier = Modifier.padding(28.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
             Text("👑", fontSize = 56.sp)
@@ -2344,9 +2696,12 @@ fun PremiumFeatureCard() {
             listOf(
                 "Własna drużyna z dowolnej dyscypliny (rozgrywek) oraz możliwość dodania 50 meczów w terminarzu",
                 "Dowolna własna grafika w widgecie (widget 4x2)",
+                "Przypisanie nazwy kanału TV transmitującego mecz",
                 "Brak reklam"
             ).forEach { feature ->
-                Row(modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                Row(modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Text("✦", fontSize = 12.sp, color = Gold)
                     Spacer(modifier = Modifier.width(12.dp))
@@ -2354,7 +2709,9 @@ fun PremiumFeatureCard() {
                 }
             }
             Spacer(modifier = Modifier.height(28.dp))
-            Box(modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp))
+            Box(modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
                 .background(Brush.horizontalGradient(listOf(GoldDark, Gold, GoldLight)))
                 .padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
                 Text("Już niedługo...", fontSize = 16.sp,
@@ -2366,13 +2723,21 @@ fun PremiumFeatureCard() {
 
 @Composable
 fun AboutScreen(onMenuToggle: () -> Unit) {
-    Column(modifier = Modifier.fillMaxSize().padding(20.dp)) {
+    Column(modifier = Modifier
+        .fillMaxSize()
+        .padding(20.dp)) {
         Spacer(modifier = Modifier.height(20.dp))
         AppHeader(onMenuToggle = onMenuToggle)
         Spacer(modifier = Modifier.height(40.dp))
-        Box(modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(20.dp))
-            .clip(RoundedCornerShape(20.dp)).background(CardGradient)) {
-            Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+        Box(modifier = Modifier
+            .fillMaxWidth()
+            .shadow(8.dp, RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(20.dp))
+            .background(CardGradient)) {
+            Box(modifier = Modifier
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(GoldGradient))
             Column(modifier = Modifier.padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Matchly", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Gold)
@@ -2392,18 +2757,24 @@ fun AboutScreen(onMenuToggle: () -> Unit) {
 
 @Composable
 fun PrivacyScreen(onMenuToggle: () -> Unit) {
-    LazyColumn(modifier = Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
+    LazyColumn(modifier = Modifier
+        .fillMaxSize()
+        .padding(horizontal = 20.dp)) {
         item {
             Spacer(modifier = Modifier.height(20.dp))
             AppHeader(onMenuToggle = onMenuToggle)
             Spacer(modifier = Modifier.height(24.dp))
         }
         item {
-            Box(modifier = Modifier.fillMaxWidth()
+            Box(modifier = Modifier
+                .fillMaxWidth()
                 .shadow(8.dp, RoundedCornerShape(20.dp))
                 .clip(RoundedCornerShape(20.dp))
                 .background(CardGradient)) {
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                Box(modifier = Modifier
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(GoldGradient))
                 Column(modifier = Modifier.padding(24.dp)) {
                     Text("Polityka prywatności", fontSize = 20.sp,
                         fontWeight = FontWeight.Bold, color = Gold)
@@ -2436,7 +2807,9 @@ private fun PrivacySection(title: String, content: String) {
     Spacer(modifier = Modifier.height(6.dp))
     Text(content, fontSize = 13.sp, color = TextGray, lineHeight = 20.sp)
     Spacer(modifier = Modifier.height(16.dp))
-    Box(modifier = Modifier.fillMaxWidth().height(1.dp)
+    Box(modifier = Modifier
+        .fillMaxWidth()
+        .height(1.dp)
         .background(NavyBorder.copy(alpha = 0.5f)))
     Spacer(modifier = Modifier.height(16.dp))
 }
@@ -2448,7 +2821,9 @@ fun BannerAdView() {
     if (isPremium) return // premium = brak reklam
 
     AndroidView(
-        modifier = Modifier.fillMaxWidth().wrapContentHeight(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .wrapContentHeight(),
         factory = { ctx ->
             com.google.android.gms.ads.AdView(ctx).apply {
                 setAdSize(com.google.android.gms.ads.AdSize.MEDIUM_RECTANGLE)

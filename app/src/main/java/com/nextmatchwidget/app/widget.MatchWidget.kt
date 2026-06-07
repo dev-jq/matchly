@@ -30,6 +30,8 @@ import com.nextmatchwidget.app.R
 import com.nextmatchwidget.app.api.translateStage
 import com.nextmatchwidget.app.loadTeamId
 import com.nextmatchwidget.app.loadTeamType
+import com.nextmatchwidget.app.loadCustomTeams
+import com.nextmatchwidget.app.TeamType
 import com.nextmatchwidget.app.model.MatchStatus
 import com.nextmatchwidget.app.model.getPolishTvChannel
 import com.nextmatchwidget.app.repository.MatchRepository
