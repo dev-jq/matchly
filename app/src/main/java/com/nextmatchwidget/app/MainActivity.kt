@@ -45,6 +45,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.glance.appwidget.GlanceAppWidgetManager
 import androidx.lifecycle.lifecycleScope
 import coil.compose.rememberAsyncImagePainter
+import com.nextmatchwidget.app.repository.MatchRepository
 import com.nextmatchwidget.app.widget.MatchWidget
 import com.nextmatchwidget.app.widget.MatchWidgetLarge
 import com.nextmatchwidget.app.widget.MatchWidgetSmall
@@ -298,8 +299,13 @@ fun loadCustomMatches(context: Context, teamId: Int): List<CustomMatch> {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Inicjalizacja AdMob — MUSI być przed setContent
         com.google.android.gms.ads.MobileAds.initialize(this) {}
+        // Pobierz prawdziwe ID reprezentacji WC w tle
+        lifecycleScope.launch {
+            try {
+                MatchRepository.fetchAndCacheWCTeams(this@MainActivity)
+            } catch (e: Exception) { }
+        }
         setContent { MatchlyApp() }
     }
 

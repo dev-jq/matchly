@@ -31,7 +31,7 @@ class MatchRepository(private val context: Context) {
         return System.currentTimeMillis() - savedAt < 10 * 60 * 1000
     }
     suspend fun getNextMyTeamMatch(): MatchResult {
-        val teamId = loadTeamId(context)
+        var teamId = loadTeamId(context)
         val teamType = loadTeamType(context)
         if (teamId == -1) return MatchResult.NoTeamSelected
 
@@ -51,6 +51,19 @@ class MatchRepository(private val context: Context) {
                 return MatchResult.Error("THROTTLED:$minutesLeft")
             }
         }*/
+
+        // Dla reprezentacji — sprawdź czy mamy prawdziwe ID z API cache
+        if (teamType == TeamType.NATIONAL) {
+            // Znajdź TLA dla tego teamId z ALL_TEAMS
+            val tla = com.nextmatchwidget.app.ALL_TEAMS
+                .find { it.id == teamId }?.shortName
+            if (tla != null) {
+                val cachedId = getWCTeamId(context, tla)
+                if (cachedId != -1) {
+                    teamId = cachedId // użyj prawdziwego ID z API
+                }
+            }
+        }
 
         // Custom drużyna — pobierz z lokalnego terminarza
         if (teamType == TeamType.CUSTOM) {
@@ -232,5 +245,32 @@ class MatchRepository(private val context: Context) {
             matchday = matchday,
             stage = stage
         )
+    }
+
+    companion object {
+        // Pobiera prawdziwe ID drużyn WC z API i zapisuje lokalnie
+        suspend fun fetchAndCacheWCTeams(context: Context) {
+            try {
+                val response = FootballApiClient.service.getWorldCupTeams()
+                val prefs = context.getSharedPreferences("wc_teams_cache",
+                    Context.MODE_PRIVATE)
+                val editor = prefs.edit()
+                response.teams.forEach { team ->
+                    // Zapisujemy mapowanie: TLA (np. "ESP") → prawdziwe ID (np. 760)
+                    editor.putInt("tla_${team.tla.uppercase()}", team.id)
+                }
+                editor.putLong("cached_at", System.currentTimeMillis())
+                editor.apply()
+            } catch (e: Exception) {
+                // Błąd - zostają hardkodowane ID jako fallback
+            }
+        }
+
+        // Zwraca prawdziwe ID dla reprezentacji na podstawie TLA
+        fun getWCTeamId(context: Context, tla: String): Int {
+            val prefs = context.getSharedPreferences("wc_teams_cache",
+                Context.MODE_PRIVATE)
+            return prefs.getInt("tla_${tla.uppercase()}", -1)
+        }
     }
 }

@@ -21,10 +21,18 @@ interface FootballApiService {
         @Query("status") status: String = "SCHEDULED",
         @Query("limit") limit: Int = 5
     ): MatchesResponse
+
+    @Headers("X-Auth-Token: $API_KEY")
+    @GET("competitions/WC/teams")
+    suspend fun getWorldCupTeams(): CompetitionTeamsResponse
 }
 
 data class MatchesResponse(
     val matches: List<ApiMatch>
+)
+
+data class CompetitionTeamsResponse(
+    val teams: List<ApiTeam>
 )
 
 data class ApiMatch(
@@ -62,6 +70,7 @@ data class ApiScoreDetail(
     val away: Int?
 )
 
+
 object FootballApiClient {
     val service: FootballApiService by lazy {
         Retrofit.Builder()
@@ -76,10 +85,10 @@ object FootballApiClient {
 fun translateStage(stage: String?, lang: String = "pl"): String? {
     val translations = mapOf(
         "GROUP_STAGE"    to Pair("Faza grupowa",  "Group Stage"),
-        "ROUND_OF_16"    to Pair("1/8 finalu",    "Round of 16"),
-        "QUARTER_FINALS" to Pair("Cwierc final",  "Quarter-finals"),
-        "SEMI_FINALS"    to Pair("Polfinaly",     "Semi-finals"),
-        "FINAL"          to Pair("Final",         "Final"),
+        "ROUND_OF_16"    to Pair("1/8 finału",    "Round of 16"),
+        "QUARTER_FINALS" to Pair("Ćwierć finał",  "Quarter-finals"),
+        "SEMI_FINALS"    to Pair("Półfinał",     "Semi-finals"),
+        "FINAL"          to Pair("Finał",         "Final"),
         "PLAYOFFS"       to Pair("Play-off",      "Play-off"),
         "REGULAR_SEASON" to Pair(null.toString(), null.toString())
     )
