@@ -31,36 +31,19 @@ class MatchRepository(private val context: Context) {
         return System.currentTimeMillis() - savedAt < 10 * 60 * 1000
     }
     suspend fun getNextMyTeamMatch(): MatchResult {
-        var teamId = loadTeamId(context)
+        var teamId = loadTeamId(context)  // ← było val, teraz var
         val teamType = loadTeamType(context)
+
         if (teamId == -1) return MatchResult.NoTeamSelected
 
-        // Jeśli cache świeży — nie odpytuj API
-        if (isCacheFresh(context)) {
-            val cached = loadMatchFromCache()
-            if (cached != null) return MatchResult.Success(cached)
-        }
-
-        // Sprawdź throttle dla free
-        /*val isPremium = MatchPreferences.isPremium(context)
-        if (!isPremium) {
-            val prefs = context.getSharedPreferences("widget_refresh", Context.MODE_PRIVATE)
-            val throttledUntil = prefs.getLong("throttled_until", 0L)
-            if (System.currentTimeMillis() < throttledUntil) {
-                val minutesLeft = ((throttledUntil - System.currentTimeMillis()) / 60000) + 1
-                return MatchResult.Error("THROTTLED:$minutesLeft")
-            }
-        }*/
-
-        // Dla reprezentacji — sprawdź czy mamy prawdziwe ID z API cache
+        // Dla reprezentacji — użyj prawdziwego ID z API jeśli mamy w cache
         if (teamType == TeamType.NATIONAL) {
-            // Znajdź TLA dla tego teamId z ALL_TEAMS
             val tla = com.nextmatchwidget.app.ALL_TEAMS
                 .find { it.id == teamId }?.shortName
             if (tla != null) {
-                val cachedId = getWCTeamId(context, tla)
-                if (cachedId != -1) {
-                    teamId = cachedId // użyj prawdziwego ID z API
+                val realId = getWCTeamId(context, tla)
+                if (realId != -1) {
+                    teamId = realId
                 }
             }
         }
@@ -248,28 +231,26 @@ class MatchRepository(private val context: Context) {
     }
 
     companion object {
-        // Pobiera prawdziwe ID drużyn WC z API i zapisuje lokalnie
+        // Pobiera prawdziwe ID drużyn WC z API i zapisuje lokalnie.
         suspend fun fetchAndCacheWCTeams(context: Context) {
             try {
                 val response = FootballApiClient.service.getWorldCupTeams()
-                val prefs = context.getSharedPreferences("wc_teams_cache",
-                    Context.MODE_PRIVATE)
+                val prefs = context.getSharedPreferences("wc_teams_cache", Context.MODE_PRIVATE)
                 val editor = prefs.edit()
                 response.teams.forEach { team ->
-                    // Zapisujemy mapowanie: TLA (np. "ESP") → prawdziwe ID (np. 760)
+                    // np. "tla_ESP" = 760
                     editor.putInt("tla_${team.tla.uppercase()}", team.id)
                 }
                 editor.putLong("cached_at", System.currentTimeMillis())
                 editor.apply()
             } catch (e: Exception) {
-                // Błąd - zostają hardkodowane ID jako fallback
+                // Błąd sieci — zostają hardkodowane ID z ALL_TEAMS jako fallback
             }
         }
 
-        // Zwraca prawdziwe ID dla reprezentacji na podstawie TLA
+        // Zwraca prawdziwe ID z cache dla danego TLA (np. "JPN" -> 1835), albo -1
         fun getWCTeamId(context: Context, tla: String): Int {
-            val prefs = context.getSharedPreferences("wc_teams_cache",
-                Context.MODE_PRIVATE)
+            val prefs = context.getSharedPreferences("wc_teams_cache", Context.MODE_PRIVATE)
             return prefs.getInt("tla_${tla.uppercase()}", -1)
         }
     }

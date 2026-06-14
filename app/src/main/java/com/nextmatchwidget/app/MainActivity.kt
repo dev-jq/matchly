@@ -212,18 +212,20 @@ fun saveTeamId(context: Context, teamId: Int) =
     context.getSharedPreferences("matchly_prefs", Context.MODE_PRIVATE)
         .edit().putInt("favorite_team_id", teamId).apply()
 
-fun saveTeamType(context: Context, teamType: TeamType) =
-    context.getSharedPreferences("matchly_prefs", Context.MODE_PRIVATE)
-        .edit().putString("favorite_team_type", teamType.name).apply()
+fun saveTeamType(context: Context, type: TeamType) {
+    context.getSharedPreferences("matchly_settings", Context.MODE_PRIVATE)
+        .edit().putString("team_type", type.name).apply()
+}
 
 fun loadTeamId(context: Context): Int =
     context.getSharedPreferences("matchly_prefs", Context.MODE_PRIVATE)
         .getInt("favorite_team_id", -1)
 
 fun loadTeamType(context: Context): TeamType {
-    val name = context.getSharedPreferences("matchly_prefs", Context.MODE_PRIVATE)
-        .getString("favorite_team_type", TeamType.CLUB.name) ?: TeamType.CLUB.name
-    return try { TeamType.valueOf(name) } catch (e: Exception) { TeamType.CLUB }
+    val name = context.getSharedPreferences("matchly_settings", Context.MODE_PRIVATE)
+        .getString("team_type", TeamType.CLUB.name)
+    return try { TeamType.valueOf(name ?: TeamType.CLUB.name) }
+    catch (e: Exception) { TeamType.CLUB }
 }
 
 fun clearTeamId(context: Context) =
@@ -299,13 +301,17 @@ fun loadCustomMatches(context: Context, teamId: Int): List<CustomMatch> {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // Inicjalizacja AdMob — MUSI być przed setContent
         com.google.android.gms.ads.MobileAds.initialize(this) {}
-        // Pobierz prawdziwe ID reprezentacji WC w tle
+
+        // Pobierz prawdziwe ID reprezentacji WC w tle (jednorazowo przy starcie)
         lifecycleScope.launch {
             try {
-                MatchRepository.fetchAndCacheWCTeams(this@MainActivity)
+                com.nextmatchwidget.app.repository.MatchRepository.fetchAndCacheWCTeams(this@MainActivity)
             } catch (e: Exception) { }
         }
+
         setContent { MatchlyApp() }
     }
 
@@ -324,43 +330,43 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun MatchlyApp() {
     val context = LocalContext.current
-    var currentScreen by remember { mutableStateOf("home") }
-    var favoriteTeam by remember {
-        mutableStateOf(ALL_TEAMS.find { it.id == loadTeamId(context) })
+    var interstitialAd by remember {
+        mutableStateOf<com.google.android.gms.ads.interstitial.InterstitialAd?>(null)
     }
-    var customTeams by remember { mutableStateOf(loadCustomTeams(context)) }
-    var showMenu by remember { mutableStateOf(false) }
-    // Dialog dodawania własnej drużyny dostępny z HomeScreen
-    var showAddCustomFromHome by remember { mutableStateOf(false) }
-    var interstitialAd by remember { mutableStateOf<com.google.android.gms.ads.interstitial.InterstitialAd?>(null) }
 
-    // Załaduj interstitial przy starcie (tylko free)
-    LaunchedEffect(Unit) {
-        if (!MatchPreferences.isPremium(context)) {
-            com.google.android.gms.ads.interstitial.InterstitialAd.load(
-                context,
-                BuildConfig.ADMOB_BANNER_ID,
-                com.google.android.gms.ads.AdRequest.Builder().build(),
-                object : com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback() {
-                    override fun onAdLoaded(ad: com.google.android.gms.ads.interstitial.InterstitialAd) {
-                        interstitialAd = ad
-                    }
-                    override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
-                        interstitialAd = null
-                    }
+    fun loadInterstitial() {
+        if (MatchPreferences.isPremium(context)) return
+        com.google.android.gms.ads.interstitial.InterstitialAd.load(
+            context,
+            BuildConfig.ADMOB_INTERSTITIAL_ID,
+            com.google.android.gms.ads.AdRequest.Builder().build(),
+            object : com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback() {
+                override fun onAdLoaded(ad: com.google.android.gms.ads.interstitial.InterstitialAd) {
+                    interstitialAd = ad
                 }
-            )
-        }
+                override fun onAdFailedToLoad(error: com.google.android.gms.ads.LoadAdError) {
+                    interstitialAd = null
+                }
+            }
+        )
     }
 
-    // Helper do pokazywania reklamy
-    val showAdv: () -> Unit = {
+    LaunchedEffect(Unit) { loadInterstitial() }
+
+    val showAd: () -> Unit = {
         val activity = context as? ComponentActivity
         if (activity != null && interstitialAd != null && !MatchPreferences.isPremium(context)) {
             interstitialAd!!.show(activity)
             interstitialAd = null
+            loadInterstitial()
         }
     }
+
+    var currentScreen by remember { mutableStateOf("home") }
+    var favoriteTeam by remember { mutableStateOf(ALL_TEAMS.find { it.id == loadTeamId(context) }) }
+    var customTeams by remember { mutableStateOf(loadCustomTeams(context)) }
+    var showMenu by remember { mutableStateOf(false) }
+    var showAddCustomFromHome by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier
         .fillMaxSize()
@@ -377,7 +383,7 @@ fun MatchlyApp() {
                     }
                 },
                 onNavigateToMatches = { currentScreen = "matches" },
-                onShowAdvert = showAdv
+                onShowAd = showAd
 
             )
             "teams" -> TeamsScreen(
@@ -386,14 +392,13 @@ fun MatchlyApp() {
                 onMenuToggle = { showMenu = !showMenu },
                 onNavigateToPremium = { currentScreen = "premium" },
                 onTeamSelected = { team ->
-                    showAdv()
+                    showAd()
                     favoriteTeam = team
                     saveTeamId(context, team.id)
                     saveTeamType(context, team.type)
-                    // Czyść cache per-drużyna
-                    val teamId = team.id
-                    context.getSharedPreferences("match_cache_$teamId",
-                        Context.MODE_PRIVATE).edit().clear().apply()
+                    // czyść cache
+                    context.getSharedPreferences("match_cache_${team.id}", Context.MODE_PRIVATE)
+                        .edit().clear().apply()
                     context.getSharedPreferences("match_cache",
                         Context.MODE_PRIVATE).edit().clear().apply()
                     val scope = (context as? ComponentActivity)?.lifecycleScope
@@ -412,15 +417,22 @@ fun MatchlyApp() {
                 },
                 onTeamRemoved = { favoriteTeam = null; clearTeamId(context) },
                 onCustomTeamAdded = { team ->
+                    showAd()
                     val updated = customTeams + team
                     customTeams = updated
                     saveCustomTeams(context, updated)
+                    // Automatycznie ustaw jako ulubioną jeśli pierwsza custom
+                    if (favoriteTeam == null) {
+                        favoriteTeam = team
+                        saveTeamId(context, team.id)
+                        saveTeamType(context, TeamType.CUSTOM)
+                    }
                 }
             )
             "matches" -> MatchesScreen(
                 customTeams = customTeams,
                 onMenuToggle = { showMenu = !showMenu },
-                onShowAdvert = showAdv
+                onShowAd = showAd
             )
             "settings" -> SettingsScreen(onMenuToggle = { showMenu = !showMenu })
             "premium" -> PremiumScreen(onMenuToggle = { showMenu = !showMenu })
@@ -434,7 +446,7 @@ fun MatchlyApp() {
                 hasExistingFavorite = favoriteTeam != null,
                 onDismiss = { showAddCustomFromHome = false },
                 onTeamAdded = { team ->
-                    showAdv()
+                    showAd()
                     showAddCustomFromHome = false
                     val updated = customTeams + team
                     customTeams = updated
@@ -654,7 +666,7 @@ fun HomeScreen(
     onNavigateToTeams: () -> Unit,
     onAddCustomTeam: () -> Unit,
     onNavigateToMatches: () -> Unit,
-    onShowAdvert: () -> Unit = {}
+    onShowAd: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -1344,7 +1356,7 @@ fun TeamsScreen(
 fun MatchesScreen(
     customTeams: List<Team>,
     onMenuToggle: () -> Unit,
-    onShowAdvert: () -> Unit = {}
+    onShowAd: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val isPremium = MatchPreferences.isPremium(context)
@@ -1366,7 +1378,7 @@ fun MatchesScreen(
             existingMatch = editMatch,
             onDismiss = { showAddDialog = false; editMatch = null },
             onSave = { match ->
-                onShowAdvert()
+                onShowAd()
                 val updated = if (editMatch != null) {
                     matches.map { if (it.id == match.id) match else it }
                 } else {

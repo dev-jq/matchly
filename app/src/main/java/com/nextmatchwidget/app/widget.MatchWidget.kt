@@ -71,8 +71,8 @@ private fun getMatchTeamInfo(context: Context, homeTeam: String, awayTeam: Strin
     val myDisplayName = myTeam.name
 
     // ── Custom drużyna
-    if (loadTeamType(context) == com.nextmatchwidget.app.TeamType.CUSTOM) {
-        val customTeams = com.nextmatchwidget.app.loadCustomTeams(context)
+    if (loadTeamType(context) == TeamType.CUSTOM) {
+        val customTeams = loadCustomTeams(context)
         val myCustomTeam = customTeams.find { it.id == teamId }
         if (myCustomTeam != null) {
             val isHome = homeTeam == myCustomTeam.name

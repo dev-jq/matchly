@@ -18,13 +18,15 @@ android {
         // ID reklam dostępne w kodzie przez BuildConfig
         buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-9680788994257403~4675591265\"")
         buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-9680788994257403/7579443432\"") // final ID
+        buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"") // test interstitial
     }
 
     buildTypes {
         debug {
             // Debug — reklamy testowe włączone automatycznie
-            buildConfigField("Boolean", "FORCE_PREMIUM", "true")
+            buildConfigField("Boolean", "FORCE_PREMIUM", "false")
             buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/6300978111\"") // test ID
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"") // test interstitial
             applicationIdSuffix = ".debug" // osobna apka na telefonie
             versionNameSuffix = "-debug"
         }
@@ -35,6 +37,7 @@ android {
                 "proguard-rules.pro"
             )
             buildConfigField("Boolean", "FORCE_PREMIUM", "false")
+            signingConfig = signingConfigs.getByName("debug")
             // ADMOB_BANNER_ID dziedziczy z defaultConfig
         }
     }
