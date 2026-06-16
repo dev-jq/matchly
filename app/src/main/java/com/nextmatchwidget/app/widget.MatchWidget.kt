@@ -67,8 +67,6 @@ private fun getAwayIconRes(context: Context): Int = when (MatchPreferences.getAw
 private fun getMatchTeamInfo(context: Context, homeTeam: String, awayTeam: String): MatchTeamInfo {
     val teamId = loadTeamId(context)
     if (teamId == -1) return MatchTeamInfo(homeTeam, awayTeam, true)
-    val myTeam = ALL_TEAMS.find { it.id == teamId } ?: return MatchTeamInfo(homeTeam, awayTeam, true)
-    val myDisplayName = myTeam.name
 
     // ── Custom drużyna
     if (loadTeamType(context) == TeamType.CUSTOM) {
@@ -83,6 +81,9 @@ private fun getMatchTeamInfo(context: Context, homeTeam: String, awayTeam: Strin
             )
         }
     }
+
+    val myTeam = ALL_TEAMS.find { it.id == teamId } ?: return MatchTeamInfo(homeTeam, awayTeam, true)
+    val myDisplayName = myTeam.name
 
     fun normalize(s: String): String = s.lowercase()
         .replace("ç","c").replace("ã","a").replace("á","a")
@@ -122,10 +123,6 @@ private fun getMatchTeamInfo(context: Context, homeTeam: String, awayTeam: Strin
                 808 -> n == "cmr" || n == "cameroon"
                 else -> n == normMyShort
             }
-        }
-        // Custom — dopasowanie po nazwie
-        if (myTeam.type == com.nextmatchwidget.app.TeamType.CUSTOM) {
-            return n == normMyName || (normMyName.length >= 4 && n.take(4) == normMyName.take(4))
         }
         // Kluby
         if (n == normMyShort) return true
@@ -578,7 +575,7 @@ private fun MatchStatusTextShort(
             // Skrócona data: "pon. 15 cze • 18:00"
             val (dateText, timeText, isToday) = formatSmartDate(utcDate, context)
             val shortDate = when (dateText) {
-                "dzis", "today" -> if (en) "today" else "dziś"
+                "dziś", "today" -> if (en) "today" else "dziś"
                 "jutro", "tomorrow" -> if (en) "tmrw" else "jutro"
                 else -> {
                     // Skróć "poniedziałek, 15 cze" → "pon, 15 cze"
@@ -675,7 +672,7 @@ fun formatSmartDate(utcDate: String, context: Context? = null): Triple<String, S
         when {
             now.get(Calendar.DAY_OF_YEAR) == matchCal.get(Calendar.DAY_OF_YEAR) &&
                     now.get(Calendar.YEAR) == matchCal.get(Calendar.YEAR) ->
-                Triple(if (en) "today" else "dzis", time, true)
+                Triple(if (en) "today" else "dziś", time, true)
             matchCal.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR) + 1 &&
                     now.get(Calendar.YEAR) == matchCal.get(Calendar.YEAR) ->
                 Triple(if (en) "tomorrow" else "jutro", time, true)
