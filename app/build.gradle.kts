@@ -18,7 +18,7 @@ android {
         // ID reklam dostępne w kodzie przez BuildConfig
         buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-9680788994257403~4675591265\"")
         buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-9680788994257403/7579443432\"") // final ID
-        buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"") // test interstitial
+        buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-9680788994257403/7694709068\"") // final interstitial
     }
 
     buildTypes {

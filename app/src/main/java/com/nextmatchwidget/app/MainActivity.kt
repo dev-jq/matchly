@@ -363,7 +363,12 @@ fun MatchlyApp() {
     }
 
     var currentScreen by remember { mutableStateOf("home") }
-    var favoriteTeam by remember { mutableStateOf(ALL_TEAMS.find { it.id == loadTeamId(context) }) }
+    var favoriteTeam by remember {
+        mutableStateOf(
+            ALL_TEAMS.find { it.id == loadTeamId(context) }
+                ?: loadCustomTeams(context).find { it.id == loadTeamId(context) }
+        )
+    }
     var customTeams by remember { mutableStateOf(loadCustomTeams(context)) }
     var showMenu by remember { mutableStateOf(false) }
     var showAddCustomFromHome by remember { mutableStateOf(false) }
@@ -2363,30 +2368,15 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
 
             if (MatchPreferences.isPremium(context)) {
                 // Ikona wyjazdu
-                var awayIconPref by remember {
-                    mutableStateOf(MatchPreferences.getAwayIcon(context))
-                }
                 Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .shadow(8.dp, RoundedCornerShape(20.dp))
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(CardGradient)
+                    modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(20.dp))
+                        .clip(RoundedCornerShape(20.dp)).background(CardGradient)
                 ) {
-                    Box(modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(GoldGradient))
+                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
                     Column(modifier = Modifier.padding(20.dp)) {
-                        Text(
-                            "✈️  Ikona wyjazdu", fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold, color = Gold
-                        )
+                        Text("✈️  Ikona wyjazdu", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Gold)
                         Spacer(modifier = Modifier.height(4.dp))
-                        Text(
-                            "Wyświetlana gdy drużyna gra na wyjeździe",
-                            fontSize = 11.sp, color = TextGray
-                        )
+                        Text("Wyświetlana gdy drużyna gra na wyjeździe", fontSize = 11.sp, color = TextGray)
                         Spacer(modifier = Modifier.height(16.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             listOf(
@@ -2394,21 +2384,16 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                                 AwayIcon.BUS to "🚌 Autokar",
                                 AwayIcon.CAR to "🚗 Auto"
                             ).forEach { (icon, label) ->
+                                val locked = icon != AwayIcon.PLANE && !isPremium
                                 Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .clip(RoundedCornerShape(10.dp))
+                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
                                         .background(
                                             if (awayIconPref == icon)
                                                 Brush.horizontalGradient(listOf(GoldDark, Gold))
-                                            else Brush.horizontalGradient(
-                                                listOf(
-                                                    NavyBorder,
-                                                    NavyBorder
-                                                )
-                                            )
+                                            else Brush.horizontalGradient(listOf(NavyBorder, NavyBorder))
                                         )
                                         .clickable {
+                                            if (locked) return@clickable
                                             awayIconPref = icon
                                             MatchPreferences.setAwayIcon(context, icon)
                                             savedSnackbar = "✓ Zapisano"
@@ -2417,10 +2402,10 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Text(
-                                        label, fontSize = 11.sp,
-                                        color = if (awayIconPref == icon) NavyDark else TextGray,
-                                        fontWeight = if (awayIconPref == icon)
-                                            FontWeight.Bold else FontWeight.Normal,
+                                        if (locked) "$label 👑" else label, fontSize = 11.sp,
+                                        color = if (awayIconPref == icon) NavyDark
+                                        else if (locked) TextGray.copy(alpha = 0.5f) else TextGray,
+                                        fontWeight = if (awayIconPref == icon) FontWeight.Bold else FontWeight.Normal,
                                         textAlign = TextAlign.Center
                                     )
                                 }
