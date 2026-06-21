@@ -32,7 +32,7 @@ val POLISH_TV_CHANNELS: Map<String, String> = mapOf(
     "Primera Division" to "Canal+ / Eleven",
     "LaLiga" to "Canal+ / Eleven",
     "Copa del Rey" to "Canal+ / Eleven",
-    "FIFA Club World Cup" to "TVP / Polsat",
+    "FIFA Club World Cup" to "TVP 1 / TVP Sport",
     "Bundesliga" to "Eleven Sports",
     "Premier League" to "Canal+ Sport",
     "Serie A" to "Eleven Sports",

@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -372,6 +373,21 @@ fun MatchlyApp() {
     var customTeams by remember { mutableStateOf(loadCustomTeams(context)) }
     var showMenu by remember { mutableStateOf(false) }
     var showAddCustomFromHome by remember { mutableStateOf(false) }
+    val billingManager = remember {
+        BillingManager(context).also { it.init() }
+    }
+
+    DisposableEffect(Unit) {
+        billingManager.onPremiumStateChanged = { isPremium ->
+            // Po zakupie — wymus rekomposycję
+            // (recomposition nastąpi automatycznie bo isPremium czyta z prefs)
+        }
+        onDispose { billingManager.destroy() }
+    }
+
+    BackHandler(enabled = currentScreen != "home") {
+        currentScreen = "home"
+    }
 
     Box(modifier = Modifier
         .fillMaxSize()
@@ -440,7 +456,13 @@ fun MatchlyApp() {
                 onShowAd = showAd
             )
             "settings" -> SettingsScreen(onMenuToggle = { showMenu = !showMenu })
-            "premium" -> PremiumScreen(onMenuToggle = { showMenu = !showMenu })
+            "premium" -> PremiumScreen(
+               onMenuToggle = { showMenu = !showMenu },
+               //onPurchase = {
+                   //val activity = context as? Activity
+                   //activity?.let { billingManager.purchasePremium(it) }
+               //}
+           )
             "about" -> AboutScreen(onMenuToggle = { showMenu = !showMenu })
             "privacy" -> PrivacyScreen(onMenuToggle = { showMenu = !showMenu })
         }
@@ -819,7 +841,6 @@ fun HomeScreen(
                         Box(modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
                             .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
                             .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center) {
@@ -2248,21 +2269,18 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                         showLogo = it; MatchPreferences.setShowLogo(context, it)
                         savedSnackbar = "✓ Zapisano"
                     }
-                    if (MatchPreferences.isPremium(context)) {
-                        GoldDivider()
-                        SettingRow("📺", "Kanał TV", "Nazwa stacji w widgecie", showTv) {
-                            showTv = it; MatchPreferences.setShowTvChannel(context, it)
-                            savedSnackbar = "✓ Zapisano"
-                        }
-                        GoldDivider()
-                        SettingRow("📍", "Lokalizacja", "Miasto i stadion (4x2)", showVenue) {
-                            showVenue = it; MatchPreferences.setShowVenue(context, it)
-                            savedSnackbar = "✓ Zapisano"
-                        }
-                    }
                     GoldDivider()
                     SettingRow("🕐", "Format 24h", "21:30 zamiast 9:30 PM", use24h) {
                         use24h = it; MatchPreferences.setUse24h(context, it)
+                        savedSnackbar = "✓ Zapisano"
+                    }
+                    SettingRowLocked("📺", "Kanał TV 👑", "Nazwa stacji w widgecie", showTv, isPremium) {
+                        showTv = it; MatchPreferences.setShowTvChannel(context, it)
+                        savedSnackbar = "✓ Zapisano"
+                    }
+                    GoldDivider()
+                    SettingRowLocked("📍", "Lokalizacja 👑", "Miasto i stadion (4x2)", showVenue, isPremium) {
+                        showVenue = it; MatchPreferences.setShowVenue(context, it)
                         savedSnackbar = "✓ Zapisano"
                     }
                 }
@@ -2272,65 +2290,65 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
 
         item {
             // Kolor tła widgetu — tylko Premium
-            if (MatchPreferences.isPremium(context)) {
+            Box(modifier = Modifier.fillMaxWidth()
+                .shadow(8.dp, RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(20.dp))
+                .background(CardGradient)
+                .alpha(if (isPremium) 1f else 0.6f) // przygaszone gdy Free
+            ) {
                 Box(modifier = Modifier
                     .fillMaxWidth()
-                    .shadow(8.dp, RoundedCornerShape(20.dp))
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(CardGradient)) {
-                    Box(modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(GoldGradient))
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("🎨  Kolor tła widgetu", fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold, color = Gold)
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Box(modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
-                                .padding(horizontal = 6.dp, vertical = 2.dp)) {
-                                Text("👑", fontSize = 9.sp, color = NavyDark)
-                            }
+                    .height(1.dp)
+                    .background(GoldGradient))
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("🎨  Kolor tła widgetu", fontSize = 16.sp,
+                            fontWeight = FontWeight.Bold, color = Gold)
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Box(modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                            .padding(horizontal = 6.dp, vertical = 2.dp)) {
+                            Text("👑", fontSize = 9.sp, color = NavyDark)
                         }
-                        Spacer(modifier = Modifier.height(16.dp))
-                        // 6 predefiniowanych kolorów
-                        val colors = listOf(
-                            android.graphics.Color.argb(220, 0x0D, 0x0D, 0x2B) to "Granat",
-                            android.graphics.Color.argb(220, 0x0D, 0x2B, 0x0D) to "Zieleń",
-                            android.graphics.Color.argb(220, 0x2B, 0x0D, 0x0D) to "Burgund",
-                            android.graphics.Color.argb(220, 0x1A, 0x1A, 0x1A) to "Czerń",
-                            android.graphics.Color.argb(220, 0x2B, 0x1A, 0x00) to "Brąz",
-                            android.graphics.Color.argb(220, 0x00, 0x1A, 0x2B) to "Petrol"
-                        )
-                        var selectedColor by remember {
-                            mutableStateOf(MatchPreferences.getWidgetBgColor(context))
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            colors.forEach { (colorInt, name) ->
-                                val col = Color(colorInt.toLong() and 0xFFFFFFFFL)
-                                Box(modifier = Modifier
-                                    .weight(1f)
-                                    .height(40.dp)
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .background(col)
-                                    .then(
-                                        if (selectedColor == colorInt)
-                                            Modifier.border(2.dp, Gold, RoundedCornerShape(8.dp))
-                                        else Modifier
-                                    )
-                                    .clickable {
-                                        selectedColor = colorInt
-                                        MatchPreferences.setWidgetBgColor(context, colorInt)
-                                        savedSnackbar = "✓ Zapisano"
-                                    })
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text("Zmiany widoczne po odświeżeniu widgetu ↺",
-                            fontSize = 10.sp, color = TextGray)
                     }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    // 6 predefiniowanych kolorów
+                    val colors = listOf(
+                        android.graphics.Color.argb(220, 0x0D, 0x0D, 0x2B) to "Granat",
+                        android.graphics.Color.argb(220, 0x1A, 0x1A, 0x1A) to "Czerń",
+                        android.graphics.Color.argb(220, 0x0D, 0x2B, 0x0D) to "Zieleń",
+                        android.graphics.Color.argb(220, 0x2B, 0x0D, 0x0D) to "Burgund",
+                        android.graphics.Color.argb(220, 0x2B, 0x1A, 0x00) to "Brąz",
+                        android.graphics.Color.argb(220, 0x00, 0x1A, 0x2B) to "Petrol"
+                    )
+                    var selectedColor by remember {
+                        mutableStateOf(MatchPreferences.getWidgetBgColor(context))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        colors.forEach { (colorInt, name) ->
+                            val col = Color(colorInt.toLong() and 0xFFFFFFFFL)
+                            Box(modifier = Modifier
+                                .weight(1f)
+                                .height(40.dp)
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(col)
+                                .then(
+                                    if (selectedColor == colorInt)
+                                        Modifier.border(2.dp, Gold, RoundedCornerShape(8.dp))
+                                    else Modifier
+                                )
+                                .clickable {
+                                    if (!isPremium) return@clickable
+                                    selectedColor = colorInt
+                                    MatchPreferences.setWidgetBgColor(context, colorInt)
+                                    savedSnackbar = "✓ Zapisano"
+                                })
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Zmiany widoczne po odświeżeniu widgetu ↺",
+                        fontSize = 10.sp, color = TextGray)
                 }
             }
             Spacer(modifier = Modifier.height(16.dp))
@@ -2366,56 +2384,61 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (MatchPreferences.isPremium(context)) {
-                // Ikona wyjazdu
-                Box(
-                    modifier = Modifier.fillMaxWidth().shadow(8.dp, RoundedCornerShape(20.dp))
-                        .clip(RoundedCornerShape(20.dp)).background(CardGradient)
-                ) {
-                    Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
-                    Column(modifier = Modifier.padding(20.dp)) {
-                        Text("✈️  Ikona wyjazdu", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Gold)
-                        Spacer(modifier = Modifier.height(4.dp))
-                        Text("Wyświetlana gdy drużyna gra na wyjeździe", fontSize = 11.sp, color = TextGray)
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(
-                                AwayIcon.PLANE to "✈️ Samolot",
-                                AwayIcon.BUS to "🚌 Autokar",
-                                AwayIcon.CAR to "🚗 Auto"
-                            ).forEach { (icon, label) ->
-                                val locked = icon != AwayIcon.PLANE && !isPremium
-                                Box(
-                                    modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                                        .background(
-                                            if (awayIconPref == icon)
-                                                Brush.horizontalGradient(listOf(GoldDark, Gold))
-                                            else Brush.horizontalGradient(listOf(NavyBorder, NavyBorder))
-                                        )
-                                        .clickable {
-                                            if (locked) return@clickable
+            // Ikona wyjazdu — samolot FREE, bus/auto PREMIUM
+            Box(
+                modifier = Modifier.fillMaxWidth()
+                    .shadow(8.dp, RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(CardGradient)
+            ) {
+                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
+                Column(modifier = Modifier.padding(20.dp)) {
+                    Text("✈️  Ikona wyjazdu", fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold, color = Gold)
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text("Wyświetlana gdy drużyna gra na wyjeździe",
+                        fontSize = 11.sp, color = TextGray)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            AwayIcon.PLANE to "✈️ Samolot",
+                            AwayIcon.BUS to "🚌 Autokar",
+                            AwayIcon.CAR to "🚗 Auto"
+                        ).forEach { (icon, label) ->
+                            val locked = icon != AwayIcon.PLANE && !isPremium
+                            Box(
+                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        if (awayIconPref == icon && !locked)
+                                            Brush.horizontalGradient(listOf(GoldDark, Gold))
+                                        else Brush.horizontalGradient(listOf(NavyBorder, NavyBorder))
+                                    )
+                                    .clickable {
+                                        if (!locked) {
                                             awayIconPref = icon
                                             MatchPreferences.setAwayIcon(context, icon)
                                             savedSnackbar = "✓ Zapisano"
                                         }
-                                        .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Text(
-                                        if (locked) "$label 👑" else label, fontSize = 11.sp,
-                                        color = if (awayIconPref == icon) NavyDark
-                                        else if (locked) TextGray.copy(alpha = 0.5f) else TextGray,
-                                        fontWeight = if (awayIconPref == icon) FontWeight.Bold else FontWeight.Normal,
-                                        textAlign = TextAlign.Center
-                                    )
-                                }
+                                    }
+                                    .padding(vertical = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    if (locked) "$label 👑" else label,
+                                    fontSize = 11.sp,
+                                    color = if (awayIconPref == icon && !locked) NavyDark
+                                    else if (locked) TextGray.copy(alpha = 0.5f)
+                                    else TextGray,
+                                    fontWeight = if (awayIconPref == icon && !locked)
+                                        FontWeight.Bold else FontWeight.Normal,
+                                    textAlign = TextAlign.Center
+                                )
                             }
                         }
                     }
                 }
-                Spacer(modifier = Modifier.height(16.dp))
             }
-
+            Spacer(modifier = Modifier.height(16.dp))
 
             // Własna grafika — widget Premium 4x2
             val teamId = loadTeamId(context)
@@ -2664,10 +2687,43 @@ fun SettingRow(icon: String, title: String, subtitle: String,
     }
 }
 
+@Composable
+fun SettingRowLocked(
+    icon: String, title: String, subtitle: String,
+    checked: Boolean, isPremium: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(modifier = Modifier
+        .fillMaxWidth()
+        .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(icon, fontSize = 20.sp, modifier = Modifier.alpha(if (isPremium) 1f else 0.5f))
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontSize = 14.sp,
+                color = if (isPremium) TextWhite else TextGray,
+                fontWeight = FontWeight.Medium)
+            Text(subtitle, fontSize = 11.sp, color = TextGray)
+        }
+        Switch(
+            checked = checked && isPremium,
+            onCheckedChange = { if (isPremium) onCheckedChange(it) },
+            enabled = isPremium,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = NavyDark,
+                checkedTrackColor = Gold,
+                uncheckedThumbColor = TextGray,
+                uncheckedTrackColor = NavyBorder,
+                disabledUncheckedTrackColor = NavyBorder.copy(alpha = 0.4f)
+            )
+        )
+    }
+}
+
 // ── Pozostałe ekrany ──────────────────────────────────────────
 
 @Composable
-fun PremiumScreen(onMenuToggle: () -> Unit) {
+fun PremiumScreen(onMenuToggle: () -> Unit, onPurchase: () -> Unit = {}) {
     Column(modifier = Modifier
         .fillMaxSize()
         .padding(20.dp)) {
@@ -2716,9 +2772,15 @@ fun PremiumFeatureCard() {
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
                 .background(Brush.horizontalGradient(listOf(GoldDark, Gold, GoldLight)))
-                .padding(vertical = 16.dp), contentAlignment = Alignment.Center) {
-                Text("Już niedługo...", fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold, color = NavyDark, letterSpacing = 2.sp)
+                //.clickable { onPurchase() }
+                .padding(vertical = 16.dp),
+                contentAlignment = Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("👑 KUP PREMIUM", fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold, color = NavyDark, letterSpacing = 2.sp)
+                    Text("4,99 € — płatność jednorazowa", fontSize = 12.sp,
+                        color = NavyDark.copy(alpha = 0.8f))
+                }
             }
         }
     }

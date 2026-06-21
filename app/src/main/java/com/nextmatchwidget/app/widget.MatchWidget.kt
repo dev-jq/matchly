@@ -98,8 +98,14 @@ private fun getMatchTeamInfo(context: Context, homeTeam: String, awayTeam: Strin
     val normMyShort = normalize(myTeam.shortName)
 
     fun matchesMyTeam(n: String): Boolean {
-        // Reprezentacje — wyłącznie == zapobiega false-positive (eng w "enger" itp.)
-        if (myTeam.type == com.nextmatchwidget.app.TeamType.NATIONAL) {
+        if (myTeam.type == TeamType.NATIONAL) {
+            // Pobierz prawdziwą nazwę z API cache (ustawioną przez fetchAndCacheWCTeams)
+            val realName = MatchRepository.getWCTeamName(context, myTeam.shortName)
+            if (realName != null) {
+                val normRealName = normalize(realName)
+                return n == normRealName || n == normalize(realName.split(" ").last())
+            }
+            // Fallback
             return when (teamId) {
                 760 -> n == "esp" || n == "spain"
                 759 -> n == "ger" || n == "germany"
@@ -111,16 +117,6 @@ private fun getMatchTeamInfo(context: Context, homeTeam: String, awayTeam: Strin
                 762 -> n == "arg" || n == "argentina"
                 769 -> n == "bra" || n == "brazil"
                 771 -> n == "ita" || n == "italy"
-                768 -> n == "usa" || n == "united states"
-                772 -> n == "mex" || n == "mexico"
-                827 -> n == "jpn" || n == "japan"
-                828 -> n == "kor" || n == "korea republic" || n == "south korea"
-                801 -> n == "mar" || n == "morocco"
-                780 -> n == "cro" || n == "croatia"
-                799 -> n == "uru" || n == "uruguay"
-                788 -> n == "srb" || n == "serbia"
-                807 -> n == "sen" || n == "senegal"
-                808 -> n == "cmr" || n == "cameroon"
                 else -> n == normMyShort
             }
         }
@@ -461,7 +457,7 @@ private fun Widget4x2(context: Context, result: MatchResult) {
         if (!MatchPreferences.isPremium(context)) {
             Box(
                 modifier = GlanceModifier.fillMaxSize()
-                    .background(ColorProvider(Color(0xCC000000))), // 80% czarne
+                    .background(ColorProvider(Color(0x80000000))), // 50% czarne
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {

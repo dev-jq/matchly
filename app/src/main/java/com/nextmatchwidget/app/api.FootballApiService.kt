@@ -9,8 +9,8 @@ import retrofit2.http.Path
 import retrofit2.http.Query
 
 const val API_KEY = "663a4e3dfc984989bb125c9b08ae888b"
+//private val API_KEY = BuildConfig.FOOTBALL_API_KEY
 const val BASE_URL = "https://api.football-data.org/v4/"
-const val BARCELONA_TEAM_ID = 81
 
 interface FootballApiService {
 

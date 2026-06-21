@@ -73,6 +73,11 @@ object MatchPreferences {
         context.getSharedPreferences(PREFS_PREMIUM, Context.MODE_PRIVATE)
             .edit().putBoolean("is_premium", value).apply()
 
+    // Sprawdza tylko stan z Google Play (bez FORCE_PREMIUM) — używana przez BillingManager
+    fun isPremiumFromStore(context: Context): Boolean =
+        context.getSharedPreferences(PREFS_PREMIUM, Context.MODE_PRIVATE)
+            .getBoolean("is_premium", false)
+
     fun maxTeams(context: Context): Int = if (isPremium(context)) 50 else 1
     fun maxCustomMatches(context: Context): Int = if (isPremium(context)) 50 else 5
 

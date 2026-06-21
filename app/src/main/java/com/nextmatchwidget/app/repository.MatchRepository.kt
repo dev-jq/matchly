@@ -238,8 +238,9 @@ class MatchRepository(private val context: Context) {
                 val prefs = context.getSharedPreferences("wc_teams_cache", Context.MODE_PRIVATE)
                 val editor = prefs.edit()
                 response.teams.forEach { team ->
-                    // np. "tla_ESP" = 760
                     editor.putInt("tla_${team.tla.uppercase()}", team.id)
+                    editor.putString("name_${team.tla.uppercase()}", team.name)
+                    editor.putString("shortname_${team.tla.uppercase()}", team.shortName)
                 }
                 editor.putLong("cached_at", System.currentTimeMillis())
                 editor.apply()
@@ -252,6 +253,11 @@ class MatchRepository(private val context: Context) {
         fun getWCTeamId(context: Context, tla: String): Int {
             val prefs = context.getSharedPreferences("wc_teams_cache", Context.MODE_PRIVATE)
             return prefs.getInt("tla_${tla.uppercase()}", -1)
+        }
+
+        fun getWCTeamName(context: Context, tla: String): String? {
+            val prefs = context.getSharedPreferences("wc_teams_cache", Context.MODE_PRIVATE)
+            return prefs.getString("name_${tla.uppercase()}", null)
         }
     }
 }

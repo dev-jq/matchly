@@ -13,55 +13,72 @@ android {
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.0.0"
 
-        // ID reklam dostępne w kodzie przez BuildConfig
-        buildConfigField("String", "ADMOB_APP_ID", "\"ca-app-pub-9680788994257403~4675591265\"")
-        buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-9680788994257403/7579443432\"") // final ID
-        buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-9680788994257403/7694709068\"") // final interstitial
+        // AdMob IDs (test IDs — override w buildTypes)
+        buildConfigField("String", "ADMOB_APP_ID",
+            "\"ca-app-pub-9680788994257403~4675591265\"")
+        buildConfigField("String", "ADMOB_BANNER_ID",
+            "\"ca-app-pub-3940256099942544/6300978111\"")
+        buildConfigField("String", "ADMOB_INTERSTITIAL_ID",
+            "\"ca-app-pub-3940256099942544/1033173712\"")
+
+        // API key football-data.org
+        buildConfigField("String", "FOOTBALL_API_KEY",
+            "\"663a4e3dfc984989bb125c9b08ae888b\"")
     }
 
     buildTypes {
         debug {
-            // Debug — reklamy testowe włączone automatycznie
-            buildConfigField("Boolean", "FORCE_PREMIUM", "false")
-            buildConfigField("String", "ADMOB_BANNER_ID", "\"ca-app-pub-3940256099942544/6300978111\"") // test ID
-            buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"ca-app-pub-3940256099942544/1033173712\"") // test interstitial
-            applicationIdSuffix = ".debug" // osobna apka na telefonie
+            // Dev mode — premium włączone, reklamy testowe, osobne App ID
+            buildConfigField("Boolean", "FORCE_PREMIUM", "true")
+            buildConfigField("String", "ADMOB_BANNER_ID",
+                "\"ca-app-pub-3940256099942544/6300978111\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID",
+                "\"ca-app-pub-3940256099942544/1033173712\"")
+            applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            isDebuggable = true
         }
         release {
-            isMinifyEnabled = true // włącz ProGuard dla release
+            // Produkcja — premium tylko po zakupie, prawdziwe ID reklam
+            buildConfigField("Boolean", "FORCE_PREMIUM", "false")
+            buildConfigField("String", "ADMOB_BANNER_ID",
+                "\"ca-app-pub-3940256099942544/6300978111\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID",
+                "\"ca-app-pub-3940256099942544/1033173712\"")
+
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            buildConfigField("Boolean", "FORCE_PREMIUM", "false")
-            signingConfig = signingConfigs.getByName("debug")
-            // ADMOB_BANNER_ID dziedziczy z defaultConfig
+            isDebuggable = false
         }
     }
 
     buildFeatures {
         compose = true
-        buildConfig = true // wymagane żeby BuildConfig działał
+        buildConfig = true
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+
     kotlinOptions {
         jvmTarget = "11"
     }
 }
 
 dependencies {
-    // Glance — widgety
+    // Glance — widgety Compose
     implementation("androidx.glance:glance-appwidget:1.1.0")
     implementation("androidx.glance:glance-material3:1.1.0")
 
-    // Retrofit
+    // Retrofit — API
     implementation("com.squareup.retrofit2:retrofit:2.11.0")
     implementation("com.squareup.retrofit2:converter-gson:2.11.0")
 
@@ -77,7 +94,10 @@ dependencies {
     // AdMob
     implementation("com.google.android.gms:play-services-ads:23.1.0")
 
-    // Compose BOM — jeden wpis zarządza wersjami
+    // Google Play Billing
+    implementation("com.android.billingclient:billing-ktx:7.0.0")
+
+    // Compose BOM
     implementation(platform("androidx.compose:compose-bom:2024.09.00"))
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
@@ -89,4 +109,9 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
     implementation("androidx.appcompat:appcompat:1.7.0")
+
+    // Testy jednostkowe (wymagane przez ExampleUnitTest.kt)
+    testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
 }
