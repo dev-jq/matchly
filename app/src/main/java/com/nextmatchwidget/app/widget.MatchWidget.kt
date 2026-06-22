@@ -27,6 +27,7 @@ import androidx.glance.unit.ColorProvider
 import com.nextmatchwidget.app.ALL_TEAMS
 import com.nextmatchwidget.app.MatchPreferences
 import com.nextmatchwidget.app.R
+import com.nextmatchwidget.app.api.translateCompetition
 import com.nextmatchwidget.app.api.translateStage
 import com.nextmatchwidget.app.loadTeamId
 import com.nextmatchwidget.app.loadTeamType
@@ -398,9 +399,10 @@ private fun Widget4x2(context: Context, result: MatchResult) {
             return@Box
         }
 
+        val lang = MatchPreferences.appLanguage(context)
         val info = getMatchTeamInfo(context, match.homeTeam, match.awayTeam)
         val tvChannel = getPolishTvChannel(match.competition)
-        val lang = MatchPreferences.appLanguage(context)
+        val competition = translateCompetition(match.competition, lang)
         val roundInfo: String? = when {
             match.stage != null && match.stage != "REGULAR_SEASON" -> translateStage(match.stage, lang)
             match.matchday != null -> if (lang == "en") "Matchday ${match.matchday}" else "${match.matchday}. kolejka"
@@ -414,7 +416,7 @@ private fun Widget4x2(context: Context, result: MatchResult) {
                     Box(modifier = GlanceModifier.width(logoWidth + logoGap).height(1.dp).background(GoldBorder)) {}
                     Spacer(modifier = GlanceModifier.width(logoGap))
                 }
-                Text(match.competition.uppercase(), style = TextStyle(color = GoldGlance, fontSize = 9.sp, fontWeight = FontWeight.Bold))
+                Text(("$competition").uppercase(), style = TextStyle(color = GoldGlance, fontSize = 9.sp, fontWeight = FontWeight.Bold))
                 if (roundInfo != null) Text("  •  $roundInfo", style = TextStyle(color = GoldBorder, fontSize = 9.sp))
                 Spacer(modifier = GlanceModifier.width(6.dp))
                 Box(modifier = GlanceModifier.defaultWeight().height(if (showLogo) 1.dp else 0.dp).background(GoldBorder)) {}
@@ -663,7 +665,7 @@ fun formatSmartDate(utcDate: String, context: Context? = null): Triple<String, S
         val en = context?.let { MatchPreferences.appLanguage(it) == "en" } ?: false
         val locale = if (en) Locale.ENGLISH else Locale("pl", "PL")
         // EEEE = pełna nazwa dnia: "sobota" / "Saturday"
-        val dateFormatter = SimpleDateFormat("EEEE, d MMM", locale)
+        val dateFormatter = SimpleDateFormat("EEEE, d MMMM", locale)
         dateFormatter.timeZone = userTz
         when {
             now.get(Calendar.DAY_OF_YEAR) == matchCal.get(Calendar.DAY_OF_YEAR) &&

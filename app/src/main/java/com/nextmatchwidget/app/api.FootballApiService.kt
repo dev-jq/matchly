@@ -81,13 +81,23 @@ object FootballApiClient {
     }
 }
 
+// Helper — tłumaczenie nazwy turnieju na czytelny tekst
+fun translateCompetition(competition: String?, lang: String = "pl"): String? {
+    val translations = mapOf(
+        "FIFA World Cup"    to Pair("Mistrzostwa Świata FIFA 2026",  "FIFA World Cup 2026")
+    )
+    val key = competition ?: return null
+    val pair = translations[key] ?: return competition
+    return if (lang == "en") pair.second else pair.first
+}
+
 // Helper — tłumaczenie fazy turnieju na czytelny tekst
 fun translateStage(stage: String?, lang: String = "pl"): String? {
     val translations = mapOf(
-        "GROUP_STAGE"    to Pair("Faza grupowa",  "Group Stage"),
+        "GROUP_STAGE"    to Pair("Faza grupowa",  "Group stage"),
         "ROUND_OF_16"    to Pair("1/8 finału",    "Round of 16"),
         "QUARTER_FINALS" to Pair("Ćwierć finał",  "Quarter-finals"),
-        "SEMI_FINALS"    to Pair("Półfinał",     "Semi-finals"),
+        "SEMI_FINALS"    to Pair("Półfinał",      "Semi-finals"),
         "FINAL"          to Pair("Finał",         "Final"),
         "PLAYOFFS"       to Pair("Play-off",      "Play-off"),
         "REGULAR_SEASON" to Pair(null.toString(), null.toString())
