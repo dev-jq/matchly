@@ -14,6 +14,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -302,17 +305,16 @@ fun loadCustomMatches(context: Context, teamId: Int): List<CustomMatch> {
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
-        // Inicjalizacja AdMob — MUSI być przed setContent
         com.google.android.gms.ads.MobileAds.initialize(this) {}
 
-        // Pobierz prawdziwe ID reprezentacji WC w tle (jednorazowo przy starcie)
+        // Wyłącz edge-to-edge — content nie wchodzi pod status bar
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, true)
+
         lifecycleScope.launch {
             try {
                 com.nextmatchwidget.app.repository.MatchRepository.fetchAndCacheWCTeams(this@MainActivity)
             } catch (e: Exception) { }
         }
-
         setContent { MatchlyApp() }
     }
 
@@ -391,7 +393,8 @@ fun MatchlyApp() {
 
     Box(modifier = Modifier
         .fillMaxSize()
-        .background(BgGradient)) {
+        .background(BgGradient)
+        .windowInsetsPadding(WindowInsets.statusBars)) {
         when (currentScreen) {
             "home" -> HomeScreen(
                 favoriteTeam = favoriteTeam,
@@ -2806,14 +2809,14 @@ fun AboutScreen(onMenuToggle: () -> Unit) {
             Column(modifier = Modifier.padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Matchly", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Gold)
-                Text("v1.0", fontSize = 13.sp, color = TextGray)
+                Text("v${BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = TextGray)
                 Spacer(modifier = Modifier.height(16.dp))
                 GoldLineDivider()
                 Spacer(modifier = Modifier.height(16.dp))
                 Text("Następny mecz w zasięgu wzroku", fontSize = 14.sp,
                     color = TextLight, textAlign = TextAlign.Center)
                 Spacer(modifier = Modifier.height(8.dp))
-                Text("2026 Matchly. Wszelkie prawa zastrzezone.",
+                Text("2026 Matchly. Wszelkie prawa zastrzeżone.",
                     fontSize = 11.sp, color = TextGray, textAlign = TextAlign.Center)
             }
         }

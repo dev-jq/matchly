@@ -93,17 +93,39 @@ fun translateCompetition(competition: String?, lang: String = "pl"): String? {
 
 // Helper — tłumaczenie fazy turnieju na czytelny tekst
 fun translateStage(stage: String?, lang: String = "pl"): String? {
-    val translations = mapOf(
-        "GROUP_STAGE"    to Pair("Faza grupowa",  "Group stage"),
-        "ROUND_OF_16"    to Pair("1/8 finału",    "Round of 16"),
-        "QUARTER_FINALS" to Pair("Ćwierć finał",  "Quarter-finals"),
-        "SEMI_FINALS"    to Pair("Półfinał",      "Semi-finals"),
-        "FINAL"          to Pair("Finał",         "Final"),
-        "PLAYOFFS"       to Pair("Play-off",      "Play-off"),
-        "REGULAR_SEASON" to Pair(null.toString(), null.toString())
-    )
-    val key = stage?.uppercase() ?: return null
-    if (key == "REGULAR_SEASON") return null
-    val pair = translations[key] ?: return stage
-    return if (lang == "en") pair.second else pair.first
+    if (stage == null || stage == "REGULAR_SEASON" || stage == "LEAGUE_STAGE") return null
+    val en = lang == "en"
+    return when (stage.uppercase()) {
+
+        // ── Fazy grupowe ──────────────────────────────────────
+        "GROUP_STAGE"              -> if (en) "Group Stage"      else "Faza grupowa"
+        "PRELIMINARY_ROUND"        -> if (en) "Preliminary"      else "Runda wstępna"
+
+        // ── Eliminacje (Champions League, Europa League) ──────
+        "1ST_QUALIFYING_ROUND"     -> if (en) "Qualifying round 1"    else "Eliminacje runda 1"
+        "2ND_QUALIFYING_ROUND"     -> if (en) "Qualifying round 2"    else "Eliminacje runda 2"
+        "3RD_QUALIFYING_ROUND"     -> if (en) "Qualifying round 3"    else "Eliminacje runda 3"
+        "PLAY_OFF_ROUND",
+        "PLAYOFFS",
+        "PLAYOFF_ROUND_ONE"        -> if (en) "Play-off"         else "Play-off"
+        "PLAYOFF_ROUND_TWO"        -> if (en) "Play-off R2"      else "Play-off R2"
+
+        // ── Fazy pucharowe
+        // LAST_32 = 32 drużyny grają → 16 awansuje = 1/16 finału
+        "LAST_64",
+        "ROUND_OF_64"              -> if (en) "1/32 finals"      else "1/32 finału"
+        "LAST_32",
+        "ROUND_OF_32"              -> if (en) "1/16 finals"      else "1/16 finału"
+        "LAST_16",
+        "ROUND_OF_16"              -> if (en) "1/8 finals"       else "1/8 finału"
+        "LAST_8",
+        "QUARTER_FINALS"           -> if (en) "Quarter-finals"   else "Ćwierćfinał"
+        "LAST_4",
+        "SEMI_FINALS"              -> if (en) "Semi-finals"      else "Półfinał"
+        "LAST_2"                   -> if (en) "Semi-finals"      else "Półfinał"
+        "THIRD_PLACE"              -> if (en) "3rd place"        else "O 3. miejsce"
+        "FINAL"                    -> if (en) "Final"            else "Finał"
+
+        else -> stage
+    }
 }
