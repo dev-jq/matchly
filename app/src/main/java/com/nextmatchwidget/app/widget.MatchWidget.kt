@@ -56,7 +56,12 @@ private fun str(context: Context, pl: String, en: String): String =
 
 private fun isEn(context: Context) = MatchPreferences.appLanguage(context) == "en"
 
-private data class MatchTeamInfo(val myName: String, val rivalName: String, val isHome: Boolean)
+private data class MatchTeamInfo(
+    val myName: String,
+    val rivalName: String,
+    val isHome: Boolean,
+    val isTournament: Boolean = false
+)
 
 // Helper ikona wyjazdu z ustawień
 private fun getAwayIconRes(context: Context): Int = when (MatchPreferences.getAwayIcon(context)) {
@@ -65,7 +70,107 @@ private fun getAwayIconRes(context: Context): Int = when (MatchPreferences.getAw
     MatchPreferences.AwayIcon.CAR -> R.drawable.ic_transport_car
 }
 
-private fun getMatchTeamInfo(context: Context, homeTeam: String, awayTeam: String): MatchTeamInfo {
+private val teamNameTranslations = mapOf(
+    // Reprezentacje MŚ 2026
+    "portugal" to "Portugalia",
+    "germany" to "Niemcy",
+    "france" to "Francja",
+    "england" to "Anglia",
+    "netherlands" to "Holandia",
+    "poland" to "Polska",
+    "argentina" to "Argentyna",
+    "brazil" to "Brazylia",
+    "italy" to "Włochy",
+    "spain" to "Hiszpania",
+    "usa" to "USA",
+    "united states" to "USA",
+    "mexico" to "Meksyk",
+    "japan" to "Japonia",
+    "korea republic" to "Korea Pd.",
+    "south korea" to "Korea Pd.",
+    "morocco" to "Maroko",
+    "croatia" to "Chorwacja",
+    "uruguay" to "Urugwaj",
+    "serbia" to "Serbia",
+    "senegal" to "Senegal",
+    "cameroon" to "Kamerun",
+    "canada" to "Kanada",
+    "austria" to "Austria",
+    "switzerland" to "Szwajcaria",
+    "belgium" to "Belgia",
+    "denmark" to "Dania",
+    "norway" to "Norwegia",
+    "sweden" to "Szwecja",
+    "ukraine" to "Ukraina",
+    "turkey" to "Turcja",
+    "czechia" to "Czechy",
+    "czech republic" to "Czechy",
+    "romania" to "Rumunia",
+    "hungary" to "Węgry",
+    "scotland" to "Szkocja",
+    "wales" to "Walia",
+    "egypt" to "Egipt",
+    "ghana" to "Ghana",
+    "nigeria" to "Nigeria",
+    "algeria" to "Algieria",
+    "colombia" to "Kolumbia",
+    "ecuador" to "Ekwador",
+    "paraguay" to "Paragwaj",
+    "chile" to "Chile",
+    "saudi arabia" to "Arabia Saudyjska",
+    "iran" to "Iran",
+    "iraq" to "Irak",
+    "jordan" to "Jordania",
+    "qatar" to "Katar",
+    "uzbekistan" to "Uzbekistan",
+    "new zealand" to "Nowa Zelandia",
+    "south africa" to "RPA",
+    "dr congo" to "DR Konga",
+    "ivory coast" to "Wybrzeże Kości Słoniowej",
+    "cape verde" to "Wyspy Zielonego Przylądka",
+    "haiti" to "Haiti",
+    "panama" to "Panama",
+    "curacao" to "Curaçao",
+    "bosnia and herzegovina" to "Bośnia i Hercegowina",
+    // Kluby — popularne
+    "real madrid" to "Real Madryt",
+    "atletico madrid" to "Atletico Madryt",
+    "inter milan" to "Inter Mediolan",
+    "ac milan" to "AC Milan",
+    "juventus" to "Juventus",
+    "paris saint-germain" to "PSG",
+    "manchester city" to "Man. City",
+    "manchester united" to "Man. United",
+    "fc barcelona" to "FC Barcelona",
+    "liverpool" to "Liverpool",
+    "arsenal" to "Arsenal",
+    "chelsea" to "Chelsea",
+    "tottenham hotspur" to "Tottenham",
+    "bayern munich" to "Bayern",
+    "borussia dortmund" to "Dortmund",
+)
+
+private fun translateTeamName(name: String, lang: String): String {
+    if (lang != "pl") return name // EN — zostaw bez zmian
+    return teamNameTranslations[name.lowercase()] ?: name
+}
+
+private fun isTournamentMatch(competition: String): Boolean {
+    val c = competition.lowercase()
+    return c.contains("world cup") || c.contains("mistrzostwa") ||
+            c.contains("fifa") ||
+            c.contains("champions league") || c.contains("europa league") ||
+            c.contains("european championship") || c.contains("euro ") ||
+            c.contains("nations league") || c.contains("copa america") ||
+            c.contains("gold cup") || c.contains("confederations")
+}
+
+private fun getMatchTeamInfo(
+    context: Context,
+    homeTeam: String,
+    awayTeam: String,
+    competition: String = ""
+): MatchTeamInfo {
     val teamId = loadTeamId(context)
     if (teamId == -1) return MatchTeamInfo(homeTeam, awayTeam, true)
 
@@ -145,22 +250,13 @@ private fun getMatchTeamInfo(context: Context, homeTeam: String, awayTeam: Strin
 
     val hm = matchesMyTeam(normHome)
     val am = matchesMyTeam(normAway)
+    val isTournament = isTournamentMatch(competition)
+    val lang = MatchPreferences.appLanguage(context)
     return when {
-        hm && !am -> MatchTeamInfo(myDisplayName, awayTeam, true)
-        am && !hm -> MatchTeamInfo(myDisplayName, homeTeam, false)
-        hm -> MatchTeamInfo(myDisplayName, awayTeam, true)
-        else -> {
-            if (myTeam.type == com.nextmatchwidget.app.TeamType.CUSTOM) {
-                val myN = normalize(myTeam.name)
-                val hm2 = normHome.contains(myN.take(4)) || myN.contains(normHome.take(4))
-                val am2 = normAway.contains(myN.take(4)) || myN.contains(normAway.take(4))
-                when {
-                    hm2 && !am2 -> MatchTeamInfo(myTeam.name, awayTeam, true)
-                    am2 && !hm2 -> MatchTeamInfo(myTeam.name, homeTeam, false)
-                    else -> MatchTeamInfo(homeTeam, awayTeam, true)
-                }
-            } else MatchTeamInfo(homeTeam, awayTeam, true)
-        }
+        hm && !am -> MatchTeamInfo(myDisplayName, translateTeamName(awayTeam, lang), true, isTournament)
+        am && !hm -> MatchTeamInfo(myDisplayName, translateTeamName(homeTeam, lang), false, isTournament)
+        hm        -> MatchTeamInfo(myDisplayName, translateTeamName(awayTeam, lang), true, isTournament)
+        else      -> MatchTeamInfo(homeTeam, awayTeam, true, isTournament)
     }
 }
 
@@ -237,7 +333,7 @@ private fun Widget4x1(context: Context, result: MatchResult) {
 
 @Composable
 private fun MatchContent4x1(context: Context, match: com.nextmatchwidget.app.model.Match, showLogo: Boolean) {
-    val info = getMatchTeamInfo(context, match.homeTeam, match.awayTeam)
+    val info = getMatchTeamInfo(context, match.homeTeam, match.awayTeam, match.competition)
     Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         if (showLogo) {
             Image(provider = ImageProvider(R.drawable.matchly_logo), contentDescription = "logo",
@@ -318,7 +414,7 @@ private fun SmallInfoRow(message: String) {
 // Układ Small: Wiersz 1 ♡ MójTeam (+ikona wyjazdu), Wiersz 2 vs Rywal, Wiersz 3 status/data
 @Composable
 private fun SmallContent(context: Context, match: com.nextmatchwidget.app.model.Match) {
-    val info = getMatchTeamInfo(context, match.homeTeam, match.awayTeam)
+    val info = getMatchTeamInfo(context, match.homeTeam, match.awayTeam, match.competition)
     Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = GlanceModifier.defaultWeight()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -326,7 +422,7 @@ private fun SmallContent(context: Context, match: com.nextmatchwidget.app.model.
                     modifier = GlanceModifier.width(11.dp).height(11.dp))
                 Spacer(modifier = GlanceModifier.width(3.dp))
                 Text(info.myName, style = TextStyle(color = WhiteGlance, fontSize = 14.sp))
-                if (!info.isHome) {
+                if (!info.isHome && !info.isTournament) {
                     Spacer(modifier = GlanceModifier.width(3.dp))
                     Image(provider = ImageProvider(getAwayIconRes(context)), contentDescription = "away",
                         modifier = GlanceModifier.width(11.dp).height(11.dp))
@@ -400,7 +496,7 @@ private fun Widget4x2(context: Context, result: MatchResult) {
         }
 
         val lang = MatchPreferences.appLanguage(context)
-        val info = getMatchTeamInfo(context, match.homeTeam, match.awayTeam)
+        val info = getMatchTeamInfo(context, match.homeTeam, match.awayTeam, match.competition)
         val tvChannel = getPolishTvChannel(match.competition)
         val competition = translateCompetition(match.competition, lang)
         val roundInfo: String? = when {
@@ -500,9 +596,12 @@ private fun TeamsRow(
                 modifier = GlanceModifier.width(11.dp).height(11.dp))
             Spacer(modifier = GlanceModifier.width(3.dp))
             Text(info.myName, style = TextStyle(color = WhiteGlance, fontSize = mySize))
-            Spacer(modifier = GlanceModifier.width(3.dp))
-            Image(provider = ImageProvider(getAwayIconRes(context)), contentDescription = "away",
-                modifier = GlanceModifier.width(11.dp).height(11.dp))
+
+            if (!info.isTournament) {
+                Spacer(modifier = GlanceModifier.width(3.dp))
+                Image(provider = ImageProvider(getAwayIconRes(context)), contentDescription = "away",
+                    modifier = GlanceModifier.width(11.dp).height(11.dp))
+            }
         }
     }
 }
