@@ -451,7 +451,13 @@ fun MatchlyApp() {
                         saveTeamId(context, team.id)
                         saveTeamType(context, TeamType.CUSTOM)
                     }
-                }
+                },
+                onCustomTeamEdited = { updatedTeams ->
+                    customTeams = updatedTeams
+                    saveCustomTeams(context, updatedTeams)
+                    val updatedFav = updatedTeams.find { it.id == favoriteTeam?.id }
+                    if (updatedFav != null) favoriteTeam = updatedFav
+                },
             )
             "matches" -> MatchesScreen(
                 customTeams = customTeams,
@@ -955,6 +961,7 @@ fun TeamsScreen(
     onCustomTeamEdited: (List<Team>) -> Unit = {}
 ) {
     val context = LocalContext.current
+    val isPremium = MatchPreferences.isPremium(context)
     var searchQuery by remember { mutableStateOf("") }
     var showPremiumDialog by remember { mutableStateOf(false) }
     var showPremiumReplaceDialog by remember { mutableStateOf(false) }
@@ -964,6 +971,7 @@ fun TeamsScreen(
     var editCustomTeam by remember { mutableStateOf<Team?>(null) }
     var editCustomName by remember { mutableStateOf("") }
     var editCustomShort by remember { mutableStateOf("") }
+    var showCustomActionDialog by remember { mutableStateOf<Team?>(null) }
 
     val filteredClubs = remember(searchQuery) {
         val clubs = ALL_TEAMS.filter { it.type == TeamType.CLUB }
@@ -1093,7 +1101,66 @@ fun TeamsScreen(
             })
     }
 
+    // Dialog wyboru akcji:
+    if (showCustomActionDialog != null) {
+        val team = showCustomActionDialog!!
+        AlertDialog(
+            onDismissRequest = { showCustomActionDialog = null },
+            containerColor = NavyCard,
+            title = {
+                Text(team.name, color = Gold, fontWeight = FontWeight.Bold)
+            },
+            text = { Text("Wybierz akcję dla tej drużyny:", color = TextGray) },
+            confirmButton = {
+                // Edytuj
+                Box(modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Gold.copy(alpha = 0.15f))
+                    .clickable {
+                        editCustomTeam = team
+                        editCustomName = team.name
+                        editCustomShort = team.shortName
+                        showCustomActionDialog = null
+                    }
+                    .padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Text("✎ Edytuj", color = Gold, fontSize = 13.sp)
+                }
+            },
+            dismissButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    // Usuń z listy custom drużyn
+                    Box(modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color.Red.copy(alpha = 0.2f))
+                        .clickable {
+                            // Usuń drużynę z listy customTeams
+                            val updatedTeams = customTeams.filter { it.id != team.id }
+                            onCustomTeamEdited(updatedTeams)
+                            // Jeśli to była ulubiona — usuń też z obserwowanych
+                            if (favoriteTeam?.id == team.id) {
+                                onTeamRemoved()
+                            }
+                            showCustomActionDialog = null
+                        }
+                        .padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text("🗑 Usuń drużynę", color = Color.Red, fontSize = 13.sp)
+                    }
+                    // Anuluj
+                    Box(modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(NavyDark)
+                        .clickable { showCustomActionDialog = null }
+                        .padding(horizontal = 16.dp, vertical = 8.dp)) {
+                        Text("Anuluj", color = TextGray, fontSize = 13.sp)
+                    }
+                }
+            }
+        )
+    }
+
     if (showPremiumReplaceDialog && pendingTeamToSelect != null) {
+        val context = LocalContext.current
+        val isPremium = MatchPreferences.isPremium(context)
         val pending = pendingTeamToSelect!!
         AlertDialog(
             onDismissRequest = { showPremiumReplaceDialog = false; pendingTeamToSelect = null },
@@ -1120,15 +1187,17 @@ fun TeamsScreen(
             },
             dismissButton = {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Box(modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Gold.copy(alpha = 0.15f))
-                        .clickable {
-                            showPremiumReplaceDialog = false; pendingTeamToSelect =
-                            null; onNavigateToPremium()
+                    if(!isPremium) {
+                        Box(modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Gold.copy(alpha = 0.15f))
+                            .clickable {
+                                showPremiumReplaceDialog = false; pendingTeamToSelect =
+                                null; onNavigateToPremium()
+                            }
+                            .padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text("👑 Premium", color = Gold, fontSize = 13.sp)
                         }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        Text("👑 Premium", color = Gold, fontSize = 13.sp)
                     }
                     Box(modifier = Modifier
                         .clip(RoundedCornerShape(8.dp))
@@ -1237,9 +1306,7 @@ fun TeamsScreen(
                         },
                         onLongPress = {
                             if (team.type == TeamType.CUSTOM) {
-                                editCustomTeam = team
-                                editCustomName = team.name
-                                editCustomShort = team.shortName
+                                showCustomActionDialog = team
                             } else {
                                 if (team.id == favoriteTeam?.id) showRemoveDialog = true
                             }
@@ -2080,27 +2147,10 @@ fun PremiumDialog(
                         .height(1.dp)
                         .background(GoldGradient))
                     Spacer(modifier = Modifier.height(20.dp))
-                    Text("👑", fontSize = 48.sp)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("Matchly Premium", fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold, color = Gold)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Wersja darmowa pozwala śledzić tylko 1 drużynę.",
+                    Text("Obecnie aplikacja pozwala dodać tylko 1 własną drużynę.",
                         fontSize = 13.sp, color = TextGray, textAlign = TextAlign.Center)
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Box(modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Brush.horizontalGradient(listOf(GoldDark, Gold, GoldLight)))
-                        .clickable { onNavigateToPremium() }
-                        .padding(vertical = 14.dp),
-                        contentAlignment = Alignment.Center) {
-                        Text("PRZEJDZ NA PREMIUM", fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold, color = NavyDark,
-                            letterSpacing = 1.sp)
-                    }
                     Spacer(modifier = Modifier.height(12.dp))
-                    Text("Nie teraz", fontSize = 13.sp, color = TextGray,
+                    Text("OK", fontSize = 13.sp, color = TextGray,
                         modifier = Modifier.clickable { onDismiss() })
                     Spacer(modifier = Modifier.height(8.dp))
                     Box(modifier = Modifier
@@ -2617,7 +2667,7 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                     .height(1.dp)
                     .background(GoldGradient))
                 Column(modifier = Modifier.padding(20.dp)) {
-                    Text("🌍  Język aplikacji", fontSize = 16.sp,
+                    Text("🌍  Język widgetu", fontSize = 16.sp,
                         fontWeight = FontWeight.Bold, color = Gold)
                     Spacer(modifier = Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
