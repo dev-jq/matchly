@@ -1096,7 +1096,7 @@ fun TeamsScreen(
             onDismiss = { showAddCustomDialog = false },
             onTeamAdded = { team ->
                 showAddCustomDialog = false
-                if (favoriteTeam != null) showPremiumDialog = true
+                if (customTeams.isNotEmpty()) showPremiumDialog = true
                 else { onCustomTeamAdded(team); onTeamSelected(team) }
             })
     }
