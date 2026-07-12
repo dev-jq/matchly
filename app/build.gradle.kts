@@ -9,7 +9,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.nextmatchwidget.app"
+        applicationId = "com.matchly.nextMatchWidget"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
@@ -44,9 +44,9 @@ android {
             // Produkcja — premium tylko po zakupie, prawdziwe ID reklam
             buildConfigField("Boolean", "FORCE_PREMIUM", "false")
             buildConfigField("String", "ADMOB_BANNER_ID",
-                "\"ca-app-pub-3940256099942544/6300978111\"")
+                "\"ca-app-pub-9680788994257403/7579443432\"")
             buildConfigField("String", "ADMOB_INTERSTITIAL_ID",
-                "\"ca-app-pub-3940256099942544/1033173712\"")
+                "\"ca-app-pub-9680788994257403/7694709068\"")
 
             isMinifyEnabled = true
             isShrinkResources = true
