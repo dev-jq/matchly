@@ -85,88 +85,20 @@ fun GoldLineDivider() {
         .background(GoldGradient))
 }
 
+/**
+ * Nagłówek ekranów, które nie zostały jeszcze przeprojektowane.
+ * Od wersji 1.2.0 menu hamburgerowe zastępuje dolna nawigacja, więc [onMenuToggle] nie jest już używany.
+ */
 @Composable
-fun MenuItemRow(
-    icon: String,
-    title: String,
-    badge: String? = null,
-    onClick: () -> Unit
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(10.dp))
-            .clickable { onClick() }
-            .padding(horizontal = 12.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(icon, fontSize = 18.sp)
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(title, fontSize = 14.sp, color = TextWhite,
-            modifier = Modifier.weight(1f))
-        // Badge ze skrótem drużyny
-        if (badge != null) {
-            Text("($badge)", fontSize = 12.sp, color = Gold,
-                fontWeight = FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
-fun AppHeader(onMenuToggle: () -> Unit, subtitle: String = "Następny mecz w zasięgu wzroku") {
-    val context = LocalContext.current
-    val isPremium = MatchPreferences.isPremium(context)
+@Suppress("UNUSED_PARAMETER")
+fun AppHeader(onMenuToggle: () -> Unit = {}, subtitle: String = "") {
     Column {
-        Row(modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // Logo aplikacji 2.0 (osobny plik — widgety nadal używają R.drawable.matchly_logo)
-                Image(
-                    painter = painterResource(id = R.drawable.matchly_logo_app),
-                    contentDescription = "Matchly logo",
-                    modifier = Modifier.size(56.dp)
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Column {
-                    Text("Matchly", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold,
-                        color = TextWhite, letterSpacing = (-0.5).sp)
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(subtitle, fontSize = 11.sp, color = TextGray, letterSpacing = 0.5.sp)
-                        val isPremium = MatchPreferences.isPremium(LocalContext.current)
-                        if (isPremium) {
-                            MatchlyPremiumBadge()
-                        } else {
-                            Box(modifier = Modifier
-                                .clip(RoundedCornerShape(4.dp))
-                                .background(NavyBorder)
-                                .padding(horizontal = 6.dp, vertical = 2.dp)) {
-                                Text("Free", fontSize = 9.sp, color = TextGray, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                }
-            }
-            Box(modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(NavyCard)
-                .clickable { onMenuToggle() },
-                contentAlignment = Alignment.Center) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    repeat(3) {
-                        Box(modifier = Modifier
-                            .width(18.dp)
-                            .height(2.dp)
-                            .background(Gold, RoundedCornerShape(1.dp)))
-                    }
-                }
-            }
-        }
-        Spacer(modifier = Modifier.height(12.dp))
-        GoldLineDivider()
+        MatchlyBrandHeader()
+        Spacer(modifier = Modifier.height(16.dp))
+        Box(modifier = Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(NavyBorder))
     }
 }
 
