@@ -55,7 +55,7 @@ import java.util.TimeZone
  */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(sdk = [34], qualifiers = "w393dp-h851dp-xhdpi")
+@Config(sdk = [34], qualifiers = "pl-w393dp-h851dp-xhdpi")
 class ScreenshotTest {
 
     @get:Rule
