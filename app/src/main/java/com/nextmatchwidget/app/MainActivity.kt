@@ -5,7 +5,13 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.nextmatchwidget.app.data.OnboardingPreferences
 import com.nextmatchwidget.app.ui.MatchlyApp
+import com.nextmatchwidget.app.ui.screens.OnboardingScreen
 import com.nextmatchwidget.app.ui.theme.MatchlyTheme
 import kotlinx.coroutines.launch
 
@@ -23,7 +29,20 @@ class MainActivity : ComponentActivity() {
                 com.nextmatchwidget.app.repository.MatchRepository.fetchAndCacheWCTeams(this@MainActivity)
             } catch (e: Exception) { }
         }
-        setContent { MatchlyTheme { MatchlyApp() } }
+        setContent {
+            MatchlyTheme {
+                // Onboarding 2.0 — raz, przed główną aplikacją
+                var showOnboarding by remember { mutableStateOf(!OnboardingPreferences.isDone(this)) }
+                if (showOnboarding) {
+                    OnboardingScreen(onFinish = {
+                        OnboardingPreferences.setDone(this)
+                        showOnboarding = false
+                    })
+                } else {
+                    MatchlyApp()
+                }
+            }
+        }
     }
 
     override fun attachBaseContext(newBase: Context) {

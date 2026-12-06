@@ -197,4 +197,18 @@
     <string name="privacy_s5">If you upload your own graphic to the widget, it is stored only locally. You declare that you hold the rights to this graphic.</string>
     <string name="privacy_s6_title">6. Contact</string>
     <string name="privacy_s6">For privacy matters contact: matchly.app@gmail.com</string>
+    <string name="onb_tagline">Your next match at a glance</string>
+    <string name="onb_f1">Your teams</string>
+    <string name="onb_f1_sub">Clubs, national teams and your own teams</string>
+    <string name="onb_f2">Upcoming matches</string>
+    <string name="onb_f2_sub">Date, time and opponent always at hand</string>
+    <string name="onb_f3">Home screen widgets</string>
+    <string name="onb_f3_sub">The next match without opening the app</string>
+    <string name="onb_f4">Full personalisation</string>
+    <string name="onb_f4_sub">Widget colours, icons and language</string>
+    <string name="onb_next">Next</string>
+    <string name="onb_start">Get started</string>
+    <string name="onb_skip">Skip</string>
+    <string name="onb_widget_title">Add the Matchly widget</string>
+    <string name="onb_widget_sub">See the next match right on your home screen.</string>
 </resources>

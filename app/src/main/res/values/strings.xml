@@ -197,4 +197,18 @@
     <string name="privacy_s5">Jeżeli wgrasz własną grafikę do widgetu, jest ona przechowywana wyłącznie lokalnie. Oświadczasz, że posiadasz prawa do tej grafiki.</string>
     <string name="privacy_s6_title">6. Kontakt</string>
     <string name="privacy_s6">W sprawach prywatności skontaktuj się: matchly.app@gmail.com</string>
+    <string name="onb_tagline">Następny mecz w zasięgu wzroku</string>
+    <string name="onb_f1">Twoje drużyny</string>
+    <string name="onb_f1_sub">Kluby, reprezentacje i własne drużyny</string>
+    <string name="onb_f2">Nadchodzące mecze</string>
+    <string name="onb_f2_sub">Data, godzina i rywal zawsze pod ręką</string>
+    <string name="onb_f3">Widgety na ekranie</string>
+    <string name="onb_f3_sub">Najbliższy mecz bez otwierania aplikacji</string>
+    <string name="onb_f4">Pełna personalizacja</string>
+    <string name="onb_f4_sub">Kolory, ikony i język widgetów</string>
+    <string name="onb_next">Dalej</string>
+    <string name="onb_start">Rozpocznij</string>
+    <string name="onb_skip">Pomiń</string>
+    <string name="onb_widget_title">Dodaj widget Matchly</string>
+    <string name="onb_widget_sub">Najbliższy mecz zobaczysz od razu na ekranie głównym.</string>
 </resources>
