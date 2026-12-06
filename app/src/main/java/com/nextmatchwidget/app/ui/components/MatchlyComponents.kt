@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -445,7 +446,9 @@ fun MatchlyDialog(
 ) {
     androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest) {
         MatchlyCard(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(androidx.compose.foundation.rememberScrollState()),
             contentPadding = PaddingValues(MatchlySpacing.xl)
         ) {
             if (icon != null) {
@@ -489,6 +492,94 @@ fun MatchlyDialog(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Pole wyboru (data, godzina…) — wygląda jak pole formularza, otwiera wybór po dotknięciu. */
+@Composable
+fun MatchlyPickerField(
+    label: String,
+    value: String?,
+    placeholder: String,
+    @DrawableRes icon: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    required: Boolean = false,
+    valueHighlighted: Boolean = false,
+) {
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            if (required) "$label *" else label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MatchlyColors.TextSecondary,
+            modifier = Modifier.padding(bottom = MatchlySpacing.xxs + 2.dp)
+        )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 56.dp)
+                .clip(RoundedCornerShape(MatchlyRadius.m))
+                .background(MatchlyColors.SurfaceHigh)
+                .border(BorderStroke(MatchlySize.borderWidth, MatchlyColors.Border), RoundedCornerShape(MatchlyRadius.m))
+                .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+                .padding(horizontal = MatchlySpacing.m),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MatchlyIcon(icon, contentDescription = null, modifier = Modifier.size(MatchlySize.iconSmall + 2.dp))
+            Spacer(Modifier.width(MatchlySpacing.s))
+            Text(
+                value ?: placeholder,
+                style = if (valueHighlighted && value != null) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                color = when {
+                    value == null -> MatchlyColors.TextTertiary
+                    valueHighlighted -> MatchlyColors.Gold
+                    else -> MatchlyColors.TextPrimary
+                },
+                modifier = Modifier.weight(1f)
+            )
+            MatchlyIcon(com.nextmatchwidget.app.ui.theme.MatchlyIcons.ChevronRight, contentDescription = null,
+                tint = MatchlyColors.TextTertiary, modifier = Modifier.size(MatchlySize.iconSmall))
+        }
+    }
+}
+
+/** Przełącznik segmentowy (np. Dom / Wyjazd). */
+@Composable
+fun MatchlySegmentedControl(
+    options: List<Pair<Int, String>>,   // ikona + etykieta
+    selectedIndex: Int,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(MatchlyRadius.m))
+            .background(MatchlyColors.SurfaceHigh)
+            .border(BorderStroke(MatchlySize.borderWidth, MatchlyColors.Border), RoundedCornerShape(MatchlyRadius.m))
+            .padding(MatchlySpacing.xxs),
+        horizontalArrangement = Arrangement.spacedBy(MatchlySpacing.xxs)
+    ) {
+        options.forEachIndexed { index, (icon, label) ->
+            val selected = index == selectedIndex
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(MatchlyRadius.s))
+                    .background(if (selected) MatchlyColors.Gold else Color.Transparent)
+                    .clickable(role = Role.RadioButton, onClick = { onSelect(index) }),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(painterResource(icon), contentDescription = null,
+                    tint = if (selected) MatchlyColors.OnGold else MatchlyColors.TextSecondary,
+                    modifier = Modifier.size(MatchlySize.iconSmall))
+                Spacer(Modifier.width(MatchlySpacing.xs))
+                Text(label, style = MaterialTheme.typography.labelLarge,
+                    color = if (selected) MatchlyColors.OnGold else MatchlyColors.TextSecondary)
             }
         }
     }
