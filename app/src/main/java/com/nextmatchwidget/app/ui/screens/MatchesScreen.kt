@@ -1,95 +1,95 @@
 package com.nextmatchwidget.app.ui.screens
 
-import android.content.Context
-import android.net.Uri
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.Image
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
+import androidx.compose.material3.TimePickerDefaults
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.lifecycle.lifecycleScope
-import coil.compose.rememberAsyncImagePainter
-import kotlinx.coroutines.launch
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.nextmatchwidget.app.R
+import com.nextmatchwidget.app.data.CustomMatch
+import com.nextmatchwidget.app.data.MatchPreferences
+import com.nextmatchwidget.app.data.Team
+import com.nextmatchwidget.app.data.loadCustomMatches
+import com.nextmatchwidget.app.data.loadTeamId
+import com.nextmatchwidget.app.data.saveCustomMatches
+import com.nextmatchwidget.app.ui.components.*
+import com.nextmatchwidget.app.ui.theme.MatchlyColors
+import com.nextmatchwidget.app.ui.theme.MatchlyIcons
+import com.nextmatchwidget.app.ui.theme.MatchlyRadius
+import com.nextmatchwidget.app.ui.theme.MatchlySpacing
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.google.android.gms.ads.MobileAds
-import com.nextmatchwidget.app.BuildConfig
-import com.nextmatchwidget.app.R
-import com.nextmatchwidget.app.billing.BillingManager
-import com.nextmatchwidget.app.data.*
-import com.nextmatchwidget.app.data.MatchPreferences.AwayIcon
-import com.nextmatchwidget.app.repository.MatchRepository
-import com.nextmatchwidget.app.ui.components.*
-import com.nextmatchwidget.app.ui.theme.*
-import com.nextmatchwidget.app.widget.MatchWidget
-import com.nextmatchwidget.app.widget.MatchWidgetLarge
-import com.nextmatchwidget.app.widget.MatchWidgetSmall
 
-// Terminarz własnej drużyny.
+// Terminarz własnej drużyny (Matchly 2.0). Zapis danych i limity bez zmian względem 1.0.
 
-// ── Matches Screen ──────────────────────────────────────────────
 @Composable
 fun MatchesScreen(
     customTeams: List<Team>,
-    onMenuToggle: () -> Unit,
-    onShowAd: () -> Unit = {}
+    onMenuToggle: () -> Unit = {},
+    onShowAd: () -> Unit = {},
+    onNavigateToPremium: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val isPremium = MatchPreferences.isPremium(context)
     val matchLimit = if (isPremium) 50 else 5
-    var selectedTeam by remember { mutableStateOf(customTeams.firstOrNull()) }
+    val selectedTeam by remember { mutableStateOf(customTeams.firstOrNull()) }
     val teamId = selectedTeam?.id ?: -1
     var matches by remember(teamId) {
         mutableStateOf(if (teamId != -1) loadCustomMatches(context, teamId) else emptyList())
     }
     var showAddDialog by remember { mutableStateOf(false) }
     var editMatch by remember { mutableStateOf<CustomMatch?>(null) }
-    var showDeleteConfirm by remember { mutableStateOf<CustomMatch?>(null) }
+    var deleteMatch by remember { mutableStateOf<CustomMatch?>(null) }
     var showLimitDialog by remember { mutableStateOf(false) }
+    val atLimit = matches.size >= matchLimit
+    val onAdd: () -> Unit = { if (atLimit) showLimitDialog = true else showAddDialog = true }
 
-    // Dialog dodawania/edycji meczu
     if (showAddDialog || editMatch != null) {
         AddMatchDialog(
             teamName = selectedTeam?.name ?: "",
@@ -97,11 +97,8 @@ fun MatchesScreen(
             onDismiss = { showAddDialog = false; editMatch = null },
             onSave = { match ->
                 onShowAd()
-                val updated = if (editMatch != null) {
-                    matches.map { if (it.id == match.id) match else it }
-                } else {
-                    matches + match
-                }
+                val updated = if (editMatch != null) matches.map { if (it.id == match.id) match else it }
+                else matches + match
                 matches = updated
                 saveCustomMatches(context, teamId, updated)
                 showAddDialog = false
@@ -110,193 +107,144 @@ fun MatchesScreen(
         )
     }
 
-    // Dialog potwierdzenia usunięcia
-    if (showDeleteConfirm != null) {
-        val matchToDelete = showDeleteConfirm!!
-        AlertDialog(
-            onDismissRequest = { showDeleteConfirm = null },
-            containerColor = NavyCard,
-            title = { Text("Usuń mecz", color = TextWhite, fontWeight = FontWeight.Bold) },
-            text = { Text("${matchToDelete.homeTeam} vs ${matchToDelete.awayTeam}",
-                color = TextGray) },
-            confirmButton = {
-                Box(modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color.Red.copy(alpha = 0.7f))
-                    .clickable {
-                        val updated = matches.filter { it.id != matchToDelete.id }
-                        matches = updated
-                        saveCustomMatches(context, teamId, updated)
-                        showDeleteConfirm = null
-                    }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text("Usuń", color = TextWhite, fontSize = 13.sp)
-                }
-            },
-            dismissButton = {
-                Box(modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(NavyDark)
-                    .clickable { showDeleteConfirm = null }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text("Anuluj", color = TextGray, fontSize = 13.sp)
-                }
+    deleteMatch?.let { toDelete ->
+        MatchlyDialog(
+            title = stringResource(R.string.matches_delete_title),
+            icon = MatchlyIcons.Delete,
+            message = "${toDelete.homeTeam} vs ${toDelete.awayTeam}",
+            onDismissRequest = { deleteMatch = null },
+            dismissText = stringResource(R.string.common_cancel),
+            confirmText = stringResource(R.string.common_remove),
+            destructive = true,
+            onConfirm = {
+                val updated = matches.filter { it.id != toDelete.id }
+                matches = updated
+                saveCustomMatches(context, teamId, updated)
+                deleteMatch = null
             }
         )
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 20.dp)) {
-            item {
-                Spacer(modifier = Modifier.height(20.dp))
-                AppHeader(onMenuToggle = onMenuToggle)
-                Spacer(modifier = Modifier.height(20.dp))
-            }
+    if (showLimitDialog) {
+        MatchlyDialog(
+            title = stringResource(R.string.matches_limit_title),
+            icon = MatchlyIcons.Premium,
+            message = stringResource(R.string.matches_limit_msg),
+            onDismissRequest = { showLimitDialog = false },
+            dismissText = stringResource(R.string.common_ok),
+            confirmText = if (!isPremium) stringResource(R.string.more_premium) else null,
+            onConfirm = if (!isPremium) ({ showLimitDialog = false; onNavigateToPremium() }) else null
+        )
+    }
 
-            if (selectedTeam == null) {
-                item {
-                    EmptySection("Najpierw wybierz 'Dodaj drużynę'")
-                }
-            } else {
-                // Info o drużynie
-                item {
-                    val team = selectedTeam ?: return@item
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = MatchlySpacing.screenHorizontal, end = MatchlySpacing.screenHorizontal,
+                top = MatchlySpacing.xs, bottom = 96.dp
+            ),
+            verticalArrangement = Arrangement.spacedBy(MatchlySpacing.s)
+        ) {
+            item { MatchlyScreenTitle(stringResource(R.string.matches_title)) }
 
-                    Box(modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(CardGradient)
-                    ) {
-                        Box(modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.dp)
-                            .background(GoldGradient))
-                        Row(modifier = Modifier.padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier
-                                .size(44.dp)
-                                .clip(CircleShape)
-                                .background(Gold.copy(alpha = 0.2f)),
-                                contentAlignment = Alignment.Center) {
-                                Text(team.shortName.take(3),
-                                    fontSize = 11.sp, color = Gold,
-                                    fontWeight = FontWeight.Bold)
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(team.name, fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold, color = Gold)
-                                Text("${team.country} ${team.league}",
-                                    fontSize = 12.sp, color = TextGray)
-                            }
-                            Column(horizontalAlignment = Alignment.End) {
-                                Text("${matches.size} / $matchLimit", fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = if (matches.size >= matchLimit) Color(0xFFFF5555) else Gold)
-                                Text("meczów", fontSize = 10.sp, color = TextGray)
-                            }
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        val progress = (matches.size.toFloat() / matchLimit).coerceIn(0f, 1f)
-                        Box(modifier = Modifier
-                            .fillMaxWidth()
-                            .height(4.dp)
-                            .clip(RoundedCornerShape(2.dp))
-                            .background(NavyBorder)) {
-                            Box(modifier = Modifier
-                                .fillMaxWidth(progress)
-                                .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp))
-                                .background(
-                                    if (progress >= 1f)
-                                        Brush.horizontalGradient(
-                                            listOf(
-                                                Color(0xFFFF5555),
-                                                Color(0xFFFF5555)
-                                            )
-                                        )
-                                    else SolidColor(Gold)
-                                ))
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Wersja Free = 5 meczów. 👑 Premium = 50 meczów.", fontSize = 11.sp, color = Gold)
-
-                    if (matches.size >= matchLimit && !isPremium) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text("Limit osiągnięty. 👑 Premium = 50 meczów.",
-                            fontSize = 11.sp, color = Color(0xFFFF5555))
-                    }
-                    Spacer(modifier = Modifier.height(20.dp))
-                }
+            val team = selectedTeam
+            if (team != null) {
+                item { TeamSummaryCard(team, matches.size, matchLimit, isPremium) }
 
                 if (matches.isEmpty()) {
                     item {
-                        Column(modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(32.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("📅", fontSize = 48.sp)
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text("Brak meczów", fontSize = 18.sp,
-                                fontWeight = FontWeight.Bold, color = TextWhite)
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text("Dodaj mecze drużyny ręcznie",
-                                fontSize = 13.sp, color = TextGray,
-                                textAlign = TextAlign.Center)
+                        MatchlyCard(Modifier.fillMaxWidth()) {
+                            MatchlyEmptyState(
+                                icon = MatchlyIcons.Calendar,
+                                title = stringResource(R.string.matches_none_title),
+                                message = stringResource(R.string.matches_none_msg),
+                                actionText = stringResource(R.string.matches_add),
+                                onAction = onAdd
+                            )
                         }
                     }
                 } else {
                     item {
-                        SectionHeader("📅", "Zaplanowane mecze")
-                        Text("Przytrzymaj mecz na liście, aby usunąć",
-                            fontSize = 11.sp, color = TextGray)
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(Modifier.height(MatchlySpacing.xs))
+                        MatchlySectionTitle(stringResource(R.string.matches_section_upcoming), icon = MatchlyIcons.Event)
+                        Text(stringResource(R.string.matches_long_press_hint), style = MaterialTheme.typography.bodySmall,
+                            color = MatchlyColors.TextTertiary)
                     }
-
-                    // Sortuj po dacie
-                    val sortedMatches = matches.sortedBy { "${it.date} ${it.time}" }
-
-                    items(sortedMatches) { match ->
+                    items(matches.sortedBy { "${it.date} ${it.time}" }) { match ->
                         MatchListItem(
                             match = match,
+                            teamName = team.name,
+                            showTv = isPremium,
                             onEdit = { editMatch = it },
-                            onDelete = { showDeleteConfirm = it }
+                            onDelete = { deleteMatch = it }
                         )
-                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
-
-                item { Spacer(modifier = Modifier.height(100.dp)) }
             }
         }
 
-        // FAB dodaj mecz
         if (selectedTeam != null) {
-            val atLimit = matches.size >= matchLimit
-            Box(modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(24.dp)
-                .shadow(12.dp, CircleShape)
-                .size(60.dp)
-                .clip(CircleShape)
-                .background(
-                    if (atLimit) SolidColor(NavyBorder)
-                    else SolidColor(Gold)
-                )
-                .clickable { if (atLimit) showLimitDialog = true else showAddDialog = true },
-                contentAlignment = Alignment.Center) {
-                Text(
-                    if (atLimit) "👑" else "+",
-                    fontSize = if (atLimit) 22.sp else 28.sp,
-                    color = if (atLimit) Gold else NavyDark,
-                    fontWeight = FontWeight.Bold
+            FloatingActionButton(
+                onClick = onAdd,
+                containerColor = if (atLimit) MatchlyColors.SurfaceHigh else MatchlyColors.Gold,
+                contentColor = if (atLimit) MatchlyColors.Gold else MatchlyColors.OnGold,
+                shape = CircleShape,
+                modifier = Modifier.align(Alignment.BottomEnd).padding(MatchlySpacing.l)
+            ) {
+                Icon(
+                    painterResource(if (atLimit) MatchlyIcons.Premium else MatchlyIcons.Add),
+                    contentDescription = stringResource(if (atLimit) R.string.matches_limit_title else R.string.matches_add)
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun TeamSummaryCard(team: Team, count: Int, limit: Int, isPremium: Boolean) {
+    val progress = (count.toFloat() / limit).coerceIn(0f, 1f)
+    val full = count >= limit
+    MatchlyCard(Modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(MatchlyColors.GoldSoft)
+                    .border(1.dp, MatchlyColors.Gold.copy(alpha = 0.5f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(team.shortName.take(3).uppercase(), style = MaterialTheme.typography.labelMedium, color = MatchlyColors.Gold)
+            }
+            Spacer(Modifier.width(MatchlySpacing.s))
+            Column(Modifier.weight(1f)) {
+                Text(team.name, style = MaterialTheme.typography.titleMedium, color = MatchlyColors.TextPrimary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("${team.country} ${team.league}".trim(), style = MaterialTheme.typography.bodySmall,
+                    color = MatchlyColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Spacer(Modifier.height(MatchlySpacing.m))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(R.string.matches_counter, count, limit), style = MaterialTheme.typography.labelLarge,
+                color = if (full) MatchlyColors.Error else MatchlyColors.Gold)
+            Spacer(Modifier.width(MatchlySpacing.s))
+            LinearProgressIndicator(
+                progress = { progress },
+                modifier = Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)),
+                color = if (full) MatchlyColors.Error else MatchlyColors.Gold,
+                trackColor = MatchlyColors.SurfaceHigh,
+                drawStopIndicator = {}
+            )
+        }
+        Spacer(Modifier.height(MatchlySpacing.xs))
+        Text(
+            if (full && !isPremium) stringResource(R.string.matches_limit_reached) + " " + stringResource(R.string.matches_limit_info)
+            else stringResource(R.string.matches_limit_info),
+            style = MaterialTheme.typography.bodySmall,
+            color = if (full && !isPremium) MatchlyColors.Error else MatchlyColors.TextTertiary
+        )
     }
 }
 
@@ -304,64 +252,78 @@ fun MatchesScreen(
 @Composable
 fun MatchListItem(
     match: CustomMatch,
+    teamName: String,
+    showTv: Boolean,
     onEdit: (CustomMatch) -> Unit,
     onDelete: (CustomMatch) -> Unit
 ) {
-    val context = LocalContext.current
+    val locale = Locale(MatchPreferences.appLanguage(LocalContext.current))
+    val date = remember(match.date) {
+        try { SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(match.date) } catch (e: Exception) { null }
+    }
+    val isAway = match.awayTeam.equals(teamName, ignoreCase = true)
 
-    Box(modifier = Modifier
-        .fillMaxWidth()
-        .shadow(4.dp, RoundedCornerShape(16.dp))
-        .clip(RoundedCornerShape(16.dp))
-        .background(CardGradient)
-        .combinedClickable(
-            onClick = { onEdit(match) },
-            onLongClick = { onDelete(match) }
-        )
-    ) {
-        Box(modifier = Modifier
+    Row(
+        modifier = Modifier
             .fillMaxWidth()
-            .height(1.dp)
-            .background(GoldGradient))
-        Column(modifier = Modifier.padding(16.dp)) {
+            .clip(RoundedCornerShape(MatchlyRadius.l))
+            .background(MatchlyColors.Surface)
+            .border(1.dp, MatchlyColors.Border, RoundedCornerShape(MatchlyRadius.l))
+            .combinedClickable(
+                role = Role.Button,
+                onLongClickLabel = stringResource(R.string.matches_delete_title),
+                onClick = { onEdit(match) },
+                onLongClick = { onDelete(match) }
+            )
+            .padding(MatchlySpacing.s),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Blok daty
+        Column(
+            modifier = Modifier
+                .width(56.dp)
+                .clip(RoundedCornerShape(MatchlyRadius.m))
+                .background(MatchlyColors.SurfaceHigh)
+                .padding(vertical = MatchlySpacing.xs),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(date?.let { SimpleDateFormat("EEE", locale).format(it) } ?: "",
+                style = MaterialTheme.typography.labelSmall, color = MatchlyColors.TextSecondary, maxLines = 1)
+            Text(date?.let { SimpleDateFormat("d", locale).format(it) } ?: "–",
+                style = MaterialTheme.typography.headlineSmall, color = MatchlyColors.TextPrimary)
+            Text(date?.let { SimpleDateFormat("MMM", locale).format(it) } ?: match.date,
+                style = MaterialTheme.typography.labelSmall, color = MatchlyColors.TextSecondary, maxLines = 1)
+        }
+        Spacer(Modifier.width(MatchlySpacing.s))
+        Column(Modifier.weight(1f)) {
+            Text("${match.homeTeam} vs ${match.awayTeam}", style = MaterialTheme.typography.titleSmall,
+                color = MatchlyColors.TextPrimary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(match.competition, style = MaterialTheme.typography.bodySmall, color = MatchlyColors.TextSecondary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(MatchlySpacing.xxs))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(modifier = Modifier.weight(1f)) {
-                    // Drużyny
-                    Text(
-                        "${match.homeTeam}  vs  ${match.awayTeam}",
-                        fontSize = 15.sp, fontWeight = FontWeight.Bold, color = TextWhite
-                    )
-                    Spacer(modifier = Modifier.height(4.dp))
-                    // Rozgrywki
-                    Text(match.competition, fontSize = 11.sp, color = Gold)
-                }
-                // Edytuj przycisk
-                Box(modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Gold.copy(alpha = 0.15f))
-                    .clickable { onEdit(match) }
-                    .padding(horizontal = 10.dp, vertical = 6.dp)) {
-                    Text("✎", fontSize = 14.sp, color = Gold)
-                }
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            Box(modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp))
-            Spacer(modifier = Modifier.height(8.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("📅 ${match.date}", fontSize = 12.sp, color = TextGray)
-                Text("  •  ", fontSize = 12.sp, color = TextGray)
-                Text("🕐 ${match.time}", fontSize = 12.sp, color = Gold,
-                    fontWeight = FontWeight.Bold)
-                Text("  •  ", fontSize = 12.sp, color = TextGray)
-                if (MatchPreferences.isPremium(context)) {
-                    Text("📺 ${match.tvChannel}", fontSize = 11.sp, color = TextGray)
+                MatchlyIcon(MatchlyIcons.Schedule, contentDescription = null, tint = MatchlyColors.Gold, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(MatchlySpacing.xxs))
+                Text(match.time, style = MaterialTheme.typography.labelLarge, color = MatchlyColors.Gold)
+                Spacer(Modifier.width(MatchlySpacing.s))
+                MatchlyIcon(if (isAway) MatchlyIcons.Plane else MatchlyIcons.Home, contentDescription = null,
+                    modifier = Modifier.size(14.dp))
+                if (showTv && match.tvChannel.isNotBlank() && match.tvChannel != "-") {
+                    Spacer(Modifier.width(MatchlySpacing.s))
+                    MatchlyIcon(MatchlyIcons.Tv, contentDescription = null, modifier = Modifier.size(14.dp))
+                    Spacer(Modifier.width(MatchlySpacing.xxs))
+                    Text(match.tvChannel, style = MaterialTheme.typography.bodySmall, color = MatchlyColors.TextSecondary,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
+        IconButton(onClick = { onEdit(match) }) {
+            MatchlyIcon(MatchlyIcons.Edit, contentDescription = stringResource(R.string.matches_edit))
+        }
     }
 }
+
+// ── Formularz meczu ───────────────────────────────────────────
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class)
@@ -373,27 +335,36 @@ fun AddMatchDialog(
 ) {
     val context = LocalContext.current
     val teamId = loadTeamId(context)
+    val isPremium = MatchPreferences.isPremium(context)
+    val locale = Locale(MatchPreferences.appLanguage(context))
 
-    var isHome by remember { mutableStateOf(true) }
-    var rival by remember { mutableStateOf("") }
+    // Przy edycji formularz startuje z danymi meczu (w 1.0 rywal i typ meczu były czyszczone)
+    val startsAway = existingMatch != null && existingMatch.awayTeam.equals(teamName, ignoreCase = true)
+    var isHome by remember { mutableStateOf(!startsAway) }
+    var rival by remember {
+        mutableStateOf(
+            when {
+                existingMatch == null -> ""
+                startsAway -> existingMatch.homeTeam
+                else -> existingMatch.awayTeam
+            }
+        )
+    }
     var rivalError by remember { mutableStateOf(false) }
     var competition by remember { mutableStateOf(existingMatch?.competition ?: "") }
-    var tvChannel by remember { mutableStateOf(existingMatch?.tvChannel ?: "") }
+    var tvChannel by remember { mutableStateOf(existingMatch?.tvChannel?.takeIf { it != "-" } ?: "") }
 
-    // DatePicker state
     var showDatePicker by remember { mutableStateOf(false) }
     var showTimePicker by remember { mutableStateOf(false) }
     val initialMillis = remember {
         existingMatch?.date?.let {
-            try { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).parse(it)?.time }
-            catch (e: Exception) { null }
+            try { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).parse(it)?.time } catch (e: Exception) { null }
         } ?: System.currentTimeMillis()
     }
     val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialMillis)
     val initialHour = existingMatch?.time?.substringBefore(":")?.toIntOrNull() ?: 20
     val initialMinute = existingMatch?.time?.substringAfter(":")?.toIntOrNull() ?: 0
-    val timePickerState = rememberTimePickerState(
-        initialHour = initialHour, initialMinute = initialMinute, is24Hour = true)
+    val timePickerState = rememberTimePickerState(initialHour = initialHour, initialMinute = initialMinute, is24Hour = true)
 
     val selectedDate by remember(datePickerState.selectedDateMillis) {
         derivedStateOf {
@@ -402,234 +373,155 @@ fun AddMatchDialog(
             } ?: existingMatch?.date ?: ""
         }
     }
-    val selectedDateDisplay by remember(datePickerState.selectedDateMillis) {
-        derivedStateOf {
-            datePickerState.selectedDateMillis?.let {
-                SimpleDateFormat("EEE, d MMM yyyy", Locale.getDefault()).format(Date(it))
-            } ?: "Wybierz datę"
-        }
+    val selectedDateDisplay = datePickerState.selectedDateMillis?.let {
+        SimpleDateFormat("EEE, d MMM yyyy", locale).format(Date(it))
     }
-    val selectedTime by remember(timePickerState.hour, timePickerState.minute) {
-        derivedStateOf { String.format("%02d:%02d", timePickerState.hour, timePickerState.minute) }
-    }
+    val selectedTime = String.format(Locale.US, "%02d:%02d", timePickerState.hour, timePickerState.minute)
 
     if (showDatePicker) {
         DatePickerDialog(
             onDismissRequest = { showDatePicker = false },
             confirmButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("OK", color = Gold) }
+                TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.common_ok), color = MatchlyColors.Gold) }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Anuluj", color = TextGray) }
-            }
-        ) { DatePicker(state = datePickerState) }
-    }
-
-    if (showTimePicker) {
-        Dialog(onDismissRequest = { showTimePicker = false }) {
-            Box(modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .background(NavyCard)
-                .padding(24.dp)) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("Wybierz godzinę", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Gold)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    TimePicker(state = timePickerState)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(NavyDark)
-                            .clickable { showTimePicker = false }
-                            .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                            Text("Anuluj", color = TextGray)
-                        }
-                        Box(modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(SolidColor(Gold))
-                            .clickable { showTimePicker = false }
-                            .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-                            Text("OK", color = NavyDark, fontWeight = FontWeight.Bold)
-                        }
-                    }
-                }
-            }
+                TextButton(onClick = { showDatePicker = false }) { Text(stringResource(R.string.common_cancel), color = MatchlyColors.TextSecondary) }
+            },
+            colors = DatePickerDefaults.colors(containerColor = MatchlyColors.Surface)
+        ) {
+            DatePicker(
+                state = datePickerState,
+                colors = DatePickerDefaults.colors(
+                    containerColor = MatchlyColors.Surface,
+                    selectedDayContainerColor = MatchlyColors.Gold,
+                    selectedDayContentColor = MatchlyColors.OnGold,
+                    todayDateBorderColor = MatchlyColors.Gold,
+                    todayContentColor = MatchlyColors.Gold,
+                )
+            )
         }
     }
 
-    Dialog(onDismissRequest = onDismiss) {
-        Box(modifier = Modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(NavyCard)) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(GoldGradient))
-                Spacer(modifier = Modifier.height(16.dp))
-
-                Text(
-                    if (existingMatch != null) "Edytuj mecz" else "Dodaj mecz",
-                    fontSize = 20.sp, fontWeight = FontWeight.Bold, color = Gold
+    if (showTimePicker) {
+        MatchlyDialog(
+            title = stringResource(R.string.match_form_choose_time),
+            onDismissRequest = { showTimePicker = false },
+            dismissText = stringResource(R.string.common_cancel),
+            confirmText = stringResource(R.string.common_ok),
+            onConfirm = { showTimePicker = false }
+        ) {
+            TimePicker(
+                state = timePickerState,
+                modifier = Modifier.align(Alignment.CenterHorizontally),
+                colors = TimePickerDefaults.colors(
+                    clockDialColor = MatchlyColors.SurfaceHigh,
+                    selectorColor = MatchlyColors.Gold,
+                    timeSelectorSelectedContainerColor = MatchlyColors.GoldSoft,
+                    timeSelectorSelectedContentColor = MatchlyColors.Gold,
+                    timeSelectorUnselectedContainerColor = MatchlyColors.SurfaceHigh,
+                    timeSelectorUnselectedContentColor = MatchlyColors.TextPrimary,
                 )
-                Spacer(modifier = Modifier.height(20.dp))
+            )
+        }
+    }
 
-                // Toggle Dom/Wyjazd
-                Text("Typ meczu", fontSize = 12.sp, color = Gold)
-                Spacer(modifier = Modifier.height(6.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (isHome) Gold else NavyBorder)
-                            .clickable { isHome = true }
-                            .padding(vertical = 14.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("🏠 Dom", fontSize = 13.sp,
-                            color = if (isHome) NavyDark else TextGray,
-                            fontWeight = FontWeight.Bold)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(if (!isHome) Gold else NavyBorder)
-                            .clickable { isHome = false }
-                            .padding(vertical = 14.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text("✈️ Wyjazd", fontSize = 13.sp,
-                            color = if (!isHome) NavyDark else TextGray,
-                            fontWeight = FontWeight.Bold)
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
+    val rivalLabel = rival.ifBlank { stringResource(R.string.match_form_rival_placeholder) }
+    val defaultCompetition = stringResource(R.string.match_form_default_competition)
 
-                Box(modifier = Modifier
+    MatchlyDialog(
+        title = stringResource(if (existingMatch != null) R.string.matches_edit else R.string.matches_add),
+        icon = MatchlyIcons.Event,
+        onDismissRequest = onDismiss,
+        dismissText = stringResource(R.string.common_cancel),
+        confirmText = stringResource(R.string.common_save),
+        onConfirm = {
+            rivalError = rival.isBlank()
+            if (!rivalError && selectedDate.isNotEmpty()) {
+                onSave(
+                    CustomMatch(
+                        id = existingMatch?.id ?: System.currentTimeMillis(),
+                        homeTeam = if (isHome) teamName else rival.trim(),
+                        awayTeam = if (isHome) rival.trim() else teamName,
+                        date = selectedDate,
+                        time = selectedTime,
+                        competition = competition.trim().ifBlank { defaultCompetition },
+                        tvChannel = tvChannel.trim().ifBlank { "-" },
+                        teamId = teamId
+                    )
+                )
+            }
+        }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(MatchlySpacing.s)) {
+            Text(stringResource(R.string.match_form_type), style = MaterialTheme.typography.labelMedium,
+                color = MatchlyColors.TextSecondary)
+            MatchlySegmentedControl(
+                options = listOf(
+                    MatchlyIcons.Home to stringResource(R.string.match_form_home),
+                    MatchlyIcons.Plane to stringResource(R.string.match_form_away)
+                ),
+                selectedIndex = if (isHome) 0 else 1,
+                onSelect = { isHome = it == 0 }
+            )
+
+            // Podgląd: gospodarz vs gość
+            Row(
+                modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(NavyDark)
-                    .padding(12.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                        modifier = Modifier.fillMaxWidth()) {
-                        Text(
-                            if (isHome) teamName else (rival.ifBlank { "Rywal" }),
-                            fontSize = 13.sp, color = if (isHome) Gold else TextGray,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text("  vs  ", fontSize = 11.sp, color = TextGray)
-                        Text(
-                            if (isHome) (rival.ifBlank { "Rywal" }) else teamName,
-                            fontSize = 13.sp, color = if (!isHome) Gold else TextGray,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
+                    .clip(RoundedCornerShape(MatchlyRadius.m))
+                    .border(1.dp, MatchlyColors.Border, RoundedCornerShape(MatchlyRadius.m))
+                    .padding(horizontal = MatchlySpacing.m, vertical = MatchlySpacing.s),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(if (isHome) teamName else rivalLabel, style = MaterialTheme.typography.titleSmall,
+                    color = if (isHome) MatchlyColors.Gold else MatchlyColors.TextPrimary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text("  vs  ", style = MaterialTheme.typography.bodySmall, color = MatchlyColors.TextTertiary)
+                Text(if (isHome) rivalLabel else teamName, style = MaterialTheme.typography.titleSmall,
+                    color = if (!isHome) MatchlyColors.Gold else MatchlyColors.TextPrimary,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            }
 
-                // Pole rywal
-                CustomField("Rywal *", rival, "np. FC Barcelona", rivalError) {
-                    rival = it; rivalError = false
-                }
-                if (rivalError) Text("Wymagane", fontSize = 11.sp, color = Color.Red)
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text("Data meczu *", fontSize = 12.sp, color = Gold)
-                Spacer(modifier = Modifier.height(6.dp))
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(NavyDark)
-                    .clickable { showDatePicker = true }
-                    .padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("📅", fontSize = 18.sp)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column {
-                            Text(selectedDateDisplay, fontSize = 13.sp,
-                                color = if (selectedDate.isEmpty()) TextGray else TextWhite)
-                            if (selectedDate.isNotEmpty())
-                                Text(selectedDate, fontSize = 10.sp, color = TextGray)
-                        }
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-
-                Text("Godzina *", fontSize = 12.sp, color = Gold)
-                Spacer(modifier = Modifier.height(6.dp))
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(NavyDark)
-                    .clickable { showTimePicker = true }
-                    .padding(14.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("🕐", fontSize = 18.sp)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Text(selectedTime, fontSize = 16.sp, color = Gold, fontWeight = FontWeight.Bold)
-                    }
-                }
-                Spacer(modifier = Modifier.height(10.dp))
-
-                CustomField("Rozgrywki", competition, "np. La Liga, Ekstraklasa") {
-                    competition = it }
-                Spacer(modifier = Modifier.height(10.dp))
-
-                if (MatchPreferences.isPremium(context)) {
-                    CustomField("Kanał TV", tvChannel, "np. Canal+, Eleven Sports") {
-                        tvChannel = it
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(NavyDark)
-                        .clickable { onDismiss() }
-                        .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                        Text("Anuluj", color = TextGray, fontSize = 13.sp)
-                    }
-                    Box(modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(SolidColor(Gold))
-                        .clickable {
-                            rivalError = rival.isBlank()
-                            if (!rivalError && selectedDate.isNotEmpty()) {
-                                onSave(
-                                    CustomMatch(
-                                        id = existingMatch?.id ?: System.currentTimeMillis(),
-                                        homeTeam = if (isHome) teamName else rival.trim(),
-                                        awayTeam = if (isHome) rival.trim() else teamName,
-                                        date = selectedDate,
-                                        time = selectedTime,
-                                        competition = competition.trim()
-                                            .ifBlank { "Mecz towarzyski" },
-                                        tvChannel = tvChannel.trim().ifBlank { "-" },
-                                        teamId = teamId
-                                    )
-                                )
-                            }
-                        }
-                        .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                        Text("Zapisz", color = NavyDark, fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold)
-                    }
-                }
+            MatchlyTextField(
+                value = rival,
+                onValueChange = { rival = it; rivalError = false },
+                label = stringResource(R.string.match_form_rival),
+                placeholder = stringResource(R.string.match_form_rival_hint),
+                required = true,
+                error = if (rivalError) stringResource(R.string.match_form_required) else null
+            )
+            MatchlyPickerField(
+                label = stringResource(R.string.match_form_date),
+                value = selectedDateDisplay,
+                placeholder = stringResource(R.string.match_form_choose_date),
+                icon = MatchlyIcons.Event,
+                onClick = { showDatePicker = true },
+                required = true
+            )
+            MatchlyPickerField(
+                label = stringResource(R.string.match_form_time),
+                value = selectedTime,
+                placeholder = stringResource(R.string.match_form_choose_time),
+                icon = MatchlyIcons.Schedule,
+                onClick = { showTimePicker = true },
+                required = true,
+                valueHighlighted = true
+            )
+            MatchlyTextField(
+                value = competition,
+                onValueChange = { competition = it },
+                label = stringResource(R.string.match_form_competition),
+                placeholder = stringResource(R.string.match_form_competition_hint)
+            )
+            if (isPremium) {
+                MatchlyTextField(
+                    value = tvChannel,
+                    onValueChange = { tvChannel = it },
+                    label = stringResource(R.string.match_form_tv),
+                    placeholder = stringResource(R.string.match_form_tv_hint)
+                )
             }
         }
     }
 }
-
-// ── Karta ulubionej drużyny (premium wygląd) ─────────────────

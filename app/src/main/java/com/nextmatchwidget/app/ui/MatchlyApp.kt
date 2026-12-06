@@ -223,8 +223,8 @@ fun MatchlyApp() {
             } else {
                 MatchesScreen(
                     customTeams = customTeams,
-                    onMenuToggle = {},
-                    onShowAd = showAd
+                    onShowAd = showAd,
+                    onNavigateToPremium = { currentScreen = "premium" }
                 )
             }
             "more" -> MoreScreen(
