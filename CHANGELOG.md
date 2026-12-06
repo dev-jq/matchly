@@ -4,6 +4,14 @@ Wszystkie istotne zmiany w aplikacji Matchly. Wersje pośrednie redesignu pozost
 
 ## [Unreleased] — redesign Matchly 2.0 (branch `redesign/matchly-2.0`)
 
+### 1.6.0 (versionCode 9) — Etap 7: Premium, O aplikacji, Polityka prywatności
+- Ekran Premium: lista korzyści z ikonami, dyskretna karta, informacja o aktywnym Premium. Zakup nadal wyłączony (jak w 1.0).
+- O aplikacji: nowe logo, wersja, licencje (Manrope OFL 1.1, Material Symbols Apache 2.0, football-data.org).
+- Polityka prywatności: nowy układ, poprawione polskie znaki, wersja angielska. Treść bez zmian.
+- Przycisk wstecz w nagłówkach podstron „Więcej”.
+- Porządki: usunięte nieużywane komponenty i paleta sprzed redesignu (`CommonComponents.kt`, `LegacyColors.kt`).
+- Widgety bez zmian.
+
 ### 1.5.0 (versionCode 8) — Etap 6: ustawienia i konfiguracja widgetów
 - Ekran „Ustawienia” przeprojektowany (tylko ekran w aplikacji — wygląd widgetów bez zmian): sekcje w kartach, przełączniki w kolorach marki, ikony wektorowe zamiast emoji.
 - Funkcje Premium oznaczone dyskretnie („Dostępne w Premium”, odznaka Premium); zablokowane opcje przygaszone.
