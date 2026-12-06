@@ -12,8 +12,8 @@ android {
         applicationId = "com.matchly.nextMatchWidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 7
-        versionName = "1.4.0"
+        versionCode = 8
+        versionName = "1.5.0"
 
         // AdMob IDs (test IDs — override w buildTypes)
         buildConfigField("String", "ADMOB_APP_ID",

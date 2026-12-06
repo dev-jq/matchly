@@ -4,6 +4,17 @@ Wszystkie istotne zmiany w aplikacji Matchly. Wersje pośrednie redesignu pozost
 
 ## [Unreleased] — redesign Matchly 2.0 (branch `redesign/matchly-2.0`)
 
+### 1.5.0 (versionCode 8) — Etap 6: ustawienia i konfiguracja widgetów
+- Ekran „Ustawienia” przeprojektowany (tylko ekran w aplikacji — wygląd widgetów bez zmian): sekcje w kartach, przełączniki w kolorach marki, ikony wektorowe zamiast emoji.
+- Funkcje Premium oznaczone dyskretnie („Dostępne w Premium”, odznaka Premium); zablokowane opcje przygaszone.
+- Kolor tła widgetu: próbki z zaznaczeniem i opisem dla czytników ekranu — zapisywane wartości kolorów bez zmian.
+- Ikona wyjazdu: kafelki z ikonami (samolot / autokar / auto), kłódka przy opcjach Premium.
+- Własna grafika: podgląd, przyciski „Wgraj / Zmień / Usuń”, nowe okno oświadczenia; przycisk nieaktywny, gdy nie wybrano drużyny.
+- Język: przełącznik Polski / English.
+- Potwierdzenie „Zapisano” jako dymek na dole ekranu.
+- Przycisk wstecz w nagłówku (powrót do „Więcej”).
+- Teksty w PL i EN. Klucze ustawień bez zmian. Widgety bez zmian.
+
 ### 1.4.0 (versionCode 7) — Etap 5: terminarz i formularz meczu
 - Zakładka „Mecze” przeprojektowana: karta drużyny z licznikiem i paskiem limitu, karty meczów z blokiem daty, godziną, typem (dom/wyjazd) i kanałem TV (Premium).
 - Pusty terminarz: stan „Brak meczów” z przyciskiem „Dodaj mecz”.
