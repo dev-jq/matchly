@@ -12,8 +12,8 @@ android {
         applicationId = "com.matchly.nextMatchWidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 2
+        versionName = "1.0.1"
 
         // AdMob IDs (test IDs — override w buildTypes)
         buildConfigField("String", "ADMOB_APP_ID",
@@ -28,8 +28,20 @@ android {
             "\"663a4e3dfc984989bb125c9b08ae888b\"")
     }
 
+    signingConfigs {
+        // Wspólny klucz debug (repo + CI) — kolejne APK z GitHub Actions
+        // instalują się jako aktualizacja, bez utraty danych testowych.
+        getByName("debug") {
+            storeFile = file("keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         debug {
+            signingConfig = signingConfigs.getByName("debug")
             // Dev mode — premium włączone, reklamy testowe, osobne App ID
             buildConfigField("Boolean", "FORCE_PREMIUM", "true")
             buildConfigField("String", "ADMOB_BANNER_ID",

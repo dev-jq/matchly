@@ -32,3 +32,6 @@ google-services.json
 
 # Android Profiling
 *.hprof
+
+# Klucz debug współdzielony z CI (nie jest sekretem)
+!app/keystore/debug.keystore
