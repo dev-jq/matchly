@@ -28,6 +28,14 @@
 
 > Zrzuty są generowane automatycznie z kodu aplikacji (zobacz [Zrzuty ekranu w CI](#zrzuty-ekranu-w-ci)).
 
+### Widget na ekranie głównym
+
+<p align="center">
+  <img src="docs/screenshots/07-widget-4x1.png" width="560" alt="Widget Matchly 4×1" />
+</p>
+
+<p align="center"><sub>Widget 4×1 — najbliższy mecz obserwowanej drużyny: rozgrywki, rywale, data i godzina, odświeżanie.</sub></p>
+
 ## Funkcje
 
 - **Widgety na ekranie głównym** — 4×1, 2×1 i 4×2 (Premium): rywal, data, godzina, rozgrywki, kanał TV, mecz u siebie / na wyjeździe, wynik na żywo.
