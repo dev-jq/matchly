@@ -213,6 +213,7 @@ fun MatchlyApp() {
            )
             "about" -> AboutScreen(onMenuToggle = { showMenu = !showMenu })
             "privacy" -> PrivacyScreen(onMenuToggle = { showMenu = !showMenu })
+            "designsystem" -> DesignSystemScreen(onBack = { currentScreen = "home" })
         }
 
         // Dialog dodawania własnej drużyny z HomeScreen
@@ -287,6 +288,10 @@ fun MatchlyApp() {
                 MenuItemRow("ℹ️", "O aplikacji") { showMenu = false; currentScreen = "about" }
                 GoldDivider()
                 MenuItemRow("🔒", "Polityka prywatności") { showMenu = false; currentScreen = "privacy" }
+                if (BuildConfig.DEBUG) {
+                    GoldDivider()
+                    MenuItemRow("🎨", "Design System (debug)") { showMenu = false; currentScreen = "designsystem" }
+                }
                 Spacer(modifier = Modifier.height(8.dp))
                 Box(modifier = Modifier
                     .fillMaxWidth()
