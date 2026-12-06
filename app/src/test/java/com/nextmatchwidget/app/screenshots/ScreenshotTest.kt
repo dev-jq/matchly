@@ -8,10 +8,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.asAndroidBitmap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.test.junit4.createComposeRule
-import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.activity.ComponentActivity
+import android.graphics.Canvas
 import androidx.test.core.app.ApplicationProvider
 import com.nextmatchwidget.app.data.CustomMatch
 import com.nextmatchwidget.app.data.MatchPreferences
@@ -60,7 +59,7 @@ import java.util.TimeZone
 class ScreenshotTest {
 
     @get:Rule
-    val composeRule = createComposeRule()
+    val composeRule = createAndroidComposeRule<ComponentActivity>()
 
     private val context: Context get() = ApplicationProvider.getApplicationContext()
     private val barcelona = ALL_TEAMS.first { it.id == 81 }
@@ -107,7 +106,10 @@ class ScreenshotTest {
     private fun capture(name: String, content: @Composable () -> Unit) {
         composeRule.setContent(content)
         composeRule.waitForIdle()
-        val bitmap = composeRule.onRoot().captureToImage().asAndroidBitmap()
+        // Rysowanie widoku do bitmapy (captureToImage/PixelCopy nie działa stabilnie w Robolectric)
+        val view = composeRule.activity.window.decorView.rootView
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(bitmap))
         val dir = File(System.getProperty("matchly.screenshotDir") ?: "build/screenshots").apply { mkdirs() }
         File(dir, "$name.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
