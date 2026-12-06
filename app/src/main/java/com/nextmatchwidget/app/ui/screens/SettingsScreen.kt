@@ -1,529 +1,445 @@
 package com.nextmatchwidget.app.ui.screens
 
-import android.content.Context
-import android.net.Uri
-import android.os.Bundle
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.Image
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
-import androidx.compose.runtime.derivedStateOf
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.lifecycle.lifecycleScope
 import coil.compose.rememberAsyncImagePainter
-import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import com.google.android.gms.ads.MobileAds
-import com.nextmatchwidget.app.BuildConfig
 import com.nextmatchwidget.app.R
-import com.nextmatchwidget.app.billing.BillingManager
-import com.nextmatchwidget.app.data.*
+import com.nextmatchwidget.app.data.MatchPreferences
 import com.nextmatchwidget.app.data.MatchPreferences.AwayIcon
-import com.nextmatchwidget.app.repository.MatchRepository
+import com.nextmatchwidget.app.data.loadTeamId
 import com.nextmatchwidget.app.ui.components.*
-import com.nextmatchwidget.app.ui.theme.*
-import com.nextmatchwidget.app.widget.MatchWidget
-import com.nextmatchwidget.app.widget.MatchWidgetLarge
-import com.nextmatchwidget.app.widget.MatchWidgetSmall
+import com.nextmatchwidget.app.ui.theme.MatchlyColors
+import com.nextmatchwidget.app.ui.theme.MatchlyIcons
+import com.nextmatchwidget.app.ui.theme.MatchlyRadius
+import com.nextmatchwidget.app.ui.theme.MatchlySpacing
 
-// Ustawienia aplikacji i widgetów.
+// Ustawienia aplikacji i konfiguracja widgetów (Matchly 2.0).
+// Zmieniamy wyłącznie ten ekran. Klucze i wartości zapisywane dla widgetów są takie same jak w 1.0.
+
+/** Kolory tła widgetu — wartości ARGB zapisywane w ustawieniach (nie zmieniać: czyta je widget). */
+private val WIDGET_BG_COLORS = listOf(
+    android.graphics.Color.argb(220, 0x0D, 0x0D, 0x2B) to R.string.settings_color_navy,
+    android.graphics.Color.argb(220, 0x1A, 0x1A, 0x1A) to R.string.settings_color_black,
+    android.graphics.Color.argb(220, 0x0D, 0x2B, 0x0D) to R.string.settings_color_green,
+    android.graphics.Color.argb(220, 0x2B, 0x0D, 0x0D) to R.string.settings_color_burgundy,
+    android.graphics.Color.argb(220, 0x2B, 0x1A, 0x00) to R.string.settings_color_brown,
+    android.graphics.Color.argb(220, 0x00, 0x1A, 0x2B) to R.string.settings_color_petrol,
+)
 
 @Composable
-fun SettingsScreen(onMenuToggle: () -> Unit) {
+fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) {
     val context = LocalContext.current
+    val isPremium = MatchPreferences.isPremium(context)
     var showLogo by remember { mutableStateOf(MatchPreferences.showLogo(context)) }
     var showTv by remember { mutableStateOf(MatchPreferences.showTvChannel(context)) }
     var showVenue by remember { mutableStateOf(MatchPreferences.showVenue(context)) }
     var use24h by remember { mutableStateOf(MatchPreferences.use24h(context)) }
     var awayIconPref by remember { mutableStateOf(MatchPreferences.getAwayIcon(context)) }
-    var savedSnackbar by remember { mutableStateOf("") }
     var bgAlpha by remember { mutableStateOf(MatchPreferences.bgTransparency(context)) }
     var language by remember { mutableStateOf(MatchPreferences.appLanguage(context)) }
-    val isPremium = MatchPreferences.isPremium(context)
-    var selectedColor by remember {
-        mutableStateOf(MatchPreferences.getWidgetBgColor(context))
+    var selectedColor by remember { mutableStateOf(MatchPreferences.getWidgetBgColor(context)) }
+    var savedTick by remember { mutableIntStateOf(0) }
+    val markSaved = { savedTick++ }
+
+    // Własna grafika (widget Premium 4x2)
+    val teamId = loadTeamId(context)
+    var logoPath by remember {
+        mutableStateOf(if (teamId != -1) MatchPreferences.getCustomLogoUri(context, teamId) else null)
+    }
+    var pendingLogoUri by remember { mutableStateOf<android.net.Uri?>(null) }
+    val logoLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) pendingLogoUri = uri
     }
 
-    LazyColumn(modifier = Modifier
-        .fillMaxSize()
-        .padding(horizontal = 20.dp)) {
-        item {
-            Spacer(modifier = Modifier.height(20.dp))
-            AppHeader(onMenuToggle = onMenuToggle)
-            Spacer(modifier = Modifier.height(24.dp))
-        }
-
-        item {
-            if (savedSnackbar.isNotEmpty()) {
-                LaunchedEffect(savedSnackbar) {
-                    kotlinx.coroutines.delay(2500)
-                    savedSnackbar = ""
-                }
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(Gold.copy(alpha = 0.2f))
-                    .padding(14.dp)) {
-                    Text(savedSnackbar, fontSize = 13.sp, color = Gold,
-                        fontWeight = FontWeight.Bold)
-                }
-                Spacer(modifier = Modifier.height(8.dp))
+    pendingLogoUri?.let { uri ->
+        MatchlyDialog(
+            title = stringResource(R.string.settings_disclaimer_title),
+            icon = MatchlyIcons.Info,
+            message = stringResource(R.string.settings_disclaimer_msg),
+            onDismissRequest = { pendingLogoUri = null },
+            dismissText = stringResource(R.string.common_cancel),
+            confirmText = stringResource(R.string.settings_disclaimer_accept),
+            onConfirm = {
+                val savedPath = MatchPreferences.saveCustomLogoFromUri(context, teamId, uri)
+                if (savedPath != null) { logoPath = savedPath; markSaved() }
+                pendingLogoUri = null
             }
-        }
+        )
+    }
 
-        item {
-            // Karta ustawień widgetu
-            Box(modifier = Modifier
-                .fillMaxWidth()
-                .shadow(8.dp, RoundedCornerShape(20.dp))
-                .clip(RoundedCornerShape(20.dp))
-                .background(CardGradient)) {
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(GoldGradient))
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text("Wygląd widgetu", fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Gold)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    SettingRow("🖼", "Logo", "Grafika w widgecie", showLogo) {
-                        showLogo = it; MatchPreferences.setShowLogo(context, it)
-                        savedSnackbar = "✓ Zapisano"
+    Box(Modifier.fillMaxSize()) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = MatchlySpacing.screenHorizontal, end = MatchlySpacing.screenHorizontal,
+                top = MatchlySpacing.xs, bottom = MatchlySpacing.xxl
+            ),
+            verticalArrangement = Arrangement.spacedBy(MatchlySpacing.m)
+        ) {
+            item { MatchlyScreenTitle(stringResource(R.string.settings_title), onBack = onBack) }
+
+            // ── Wygląd widgetu ───────────────────────────────
+            item {
+                MatchlySectionTitle(stringResource(R.string.settings_section_widget), icon = MatchlyIcons.Widgets)
+                MatchlyCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(MatchlySpacing.xs)) {
+                    SwitchRow(MatchlyIcons.Football, R.string.settings_logo, R.string.settings_logo_sub, showLogo) {
+                        showLogo = it; MatchPreferences.setShowLogo(context, it); markSaved()
                     }
-                    GoldDivider()
-                    SettingRow("🕐", "Format 24h", "21:30 zamiast 9:30 PM", use24h) {
-                        use24h = it; MatchPreferences.setUse24h(context, it)
-                        savedSnackbar = "✓ Zapisano"
+                    RowDivider()
+                    SwitchRow(MatchlyIcons.Schedule, R.string.settings_24h, R.string.settings_24h_sub, use24h) {
+                        use24h = it; MatchPreferences.setUse24h(context, it); markSaved()
                     }
-                    SettingRowLocked("📺", "Kanał TV 👑", "Nazwa stacji w widgecie", showTv, isPremium) {
-                        showTv = it; MatchPreferences.setShowTvChannel(context, it)
-                        savedSnackbar = "✓ Zapisano"
+                    RowDivider()
+                    SwitchRow(MatchlyIcons.Tv, R.string.settings_tv, R.string.settings_tv_sub, showTv,
+                        premiumOnly = true, isPremium = isPremium) {
+                        showTv = it; MatchPreferences.setShowTvChannel(context, it); markSaved()
                     }
-                    GoldDivider()
-                    SettingRowLocked("📍", "Lokalizacja 👑", "Miasto i stadion (4x2)", showVenue, isPremium) {
-                        showVenue = it; MatchPreferences.setShowVenue(context, it)
-                        savedSnackbar = "✓ Zapisano"
+                    RowDivider()
+                    SwitchRow(MatchlyIcons.Stadium, R.string.settings_venue, R.string.settings_venue_sub, showVenue,
+                        premiumOnly = true, isPremium = isPremium) {
+                        showVenue = it; MatchPreferences.setShowVenue(context, it); markSaved()
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(16.dp))
-        }
 
-        item {
-            // Kolor tła widgetu — tylko Premium
-            Box(modifier = Modifier.fillMaxWidth()
-                .shadow(8.dp, RoundedCornerShape(20.dp))
-                .clip(RoundedCornerShape(20.dp))
-                .background(CardGradient)
-                .alpha(if (isPremium) 1f else 0.6f) // przygaszone gdy Free
-            ) {
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(GoldGradient))
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("🎨  Kolor tła widgetu", fontSize = 16.sp,
-                            fontWeight = FontWeight.Bold, color = Gold)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Box(modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(SolidColor(Gold))
-                            .padding(horizontal = 6.dp, vertical = 2.dp)) {
-                            Text("👑", fontSize = 9.sp, color = NavyDark)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    // 6 predefiniowanych kolorów
-                    val colors = listOf(
-                        android.graphics.Color.argb(220, 0x0D, 0x0D, 0x2B) to "Granat",
-                        android.graphics.Color.argb(220, 0x1A, 0x1A, 0x1A) to "Czerń",
-                        android.graphics.Color.argb(220, 0x0D, 0x2B, 0x0D) to "Zieleń",
-                        android.graphics.Color.argb(220, 0x2B, 0x0D, 0x0D) to "Burgund",
-                        android.graphics.Color.argb(220, 0x2B, 0x1A, 0x00) to "Brąz",
-                        android.graphics.Color.argb(220, 0x00, 0x1A, 0x2B) to "Petrol"
-                    )
-                    var selectedColor by remember {
-                        mutableStateOf(MatchPreferences.getWidgetBgColor(context))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        colors.forEach { (colorInt, name) ->
-                            val col = Color(colorInt.toLong() and 0xFFFFFFFFL)
-                            Box(modifier = Modifier
-                                .weight(1f)
-                                .height(40.dp)
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(col)
-                                .then(
-                                    if (selectedColor == colorInt)
-                                        Modifier.border(2.dp, Gold, RoundedCornerShape(8.dp))
-                                    else Modifier
-                                )
-                                .clickable {
-                                    if (!isPremium) return@clickable
-                                    selectedColor = colorInt
-                                    MatchPreferences.setWidgetBgColor(context, colorInt)
-                                    savedSnackbar = "✓ Zapisano"
-                                })
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Zmiany widoczne po odświeżeniu widgetu ↺",
-                        fontSize = 10.sp, color = TextGray)
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Przezroczystość
-            Box(modifier = Modifier
-                .fillMaxWidth()
-                .shadow(8.dp, RoundedCornerShape(20.dp))
-                .clip(RoundedCornerShape(20.dp))
-                .background(CardGradient)) {
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(GoldGradient))
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("🎨", fontSize = 20.sp)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Przezroczystość tła", fontSize = 14.sp,
-                                color = TextWhite, fontWeight = FontWeight.Medium)
-                            Text("${(bgAlpha * 100).toInt()}%",
-                                fontSize = 12.sp, color = TextGray)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Slider(value = bgAlpha,
-                        onValueChange = { bgAlpha = it; MatchPreferences.setBgTransparency(context, it) },
-                        valueRange = 0.3f..1.0f,
-                        colors = SliderDefaults.colors(thumbColor = Gold,
-                            activeTrackColor = Gold, inactiveTrackColor = NavyBorder))
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Ikona wyjazdu — samolot FREE, bus/auto PREMIUM
-            Box(
-                modifier = Modifier.fillMaxWidth()
-                    .shadow(8.dp, RoundedCornerShape(20.dp))
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(CardGradient)
-            ) {
-                Box(modifier = Modifier.fillMaxWidth().height(1.dp).background(GoldGradient))
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text("✈️  Ikona wyjazdu", fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold, color = Gold)
-                    Spacer(modifier = Modifier.height(4.dp))
-                    Text("Wyświetlana gdy drużyna gra na wyjeździe",
-                        fontSize = 11.sp, color = TextGray)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(
-                            AwayIcon.PLANE to "✈️ Samolot",
-                            AwayIcon.BUS to "🚌 Autokar",
-                            AwayIcon.CAR to "🚗 Auto"
-                        ).forEach { (icon, label) ->
-                            val locked = icon != AwayIcon.PLANE && !isPremium
+            // ── Kolor tła (Premium) ──────────────────────────
+            item {
+                MatchlySectionTitle(
+                    stringResource(R.string.settings_bg_color), icon = MatchlyIcons.Palette,
+                    action = { MatchlyPremiumBadge(stringResource(R.string.badge_premium)) }
+                )
+                MatchlyCard(Modifier.fillMaxWidth().alpha(if (isPremium) 1f else 0.6f)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(MatchlySpacing.xs)) {
+                        WIDGET_BG_COLORS.forEach { (colorInt, nameRes) ->
+                            val selected = selectedColor == colorInt
+                            val name = stringResource(nameRes)
                             Box(
-                                modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        if (awayIconPref == icon && !locked)
-                                            SolidColor(Gold)
-                                        else SolidColor(NavyBorder)
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(44.dp)
+                                    .clip(RoundedCornerShape(MatchlyRadius.s))
+                                    .background(Color(colorInt.toLong() and 0xFFFFFFFFL))
+                                    .border(
+                                        if (selected) 2.dp else 1.dp,
+                                        if (selected) MatchlyColors.Gold else MatchlyColors.Border,
+                                        RoundedCornerShape(MatchlyRadius.s)
                                     )
-                                    .clickable {
-                                        if (!locked) {
-                                            awayIconPref = icon
-                                            MatchPreferences.setAwayIcon(context, icon)
-                                            savedSnackbar = "✓ Zapisano"
-                                        }
-                                    }
-                                    .padding(vertical = 12.dp),
+                                    .semantics { contentDescription = name; this.selected = selected }
+                                    .clickable(enabled = isPremium, role = Role.RadioButton) {
+                                        selectedColor = colorInt
+                                        MatchPreferences.setWidgetBgColor(context, colorInt)
+                                        markSaved()
+                                    },
                                 contentAlignment = Alignment.Center
                             ) {
-                                Text(
-                                    if (locked) "$label 👑" else label,
-                                    fontSize = 11.sp,
-                                    color = if (awayIconPref == icon && !locked) NavyDark
-                                    else if (locked) TextGray.copy(alpha = 0.5f)
-                                    else TextGray,
-                                    fontWeight = if (awayIconPref == icon && !locked)
-                                        FontWeight.Bold else FontWeight.Normal,
-                                    textAlign = TextAlign.Center
-                                )
+                                if (selected) MatchlyIcon(MatchlyIcons.Check, contentDescription = null,
+                                    tint = MatchlyColors.Gold, modifier = Modifier.size(18.dp))
                             }
                         }
                     }
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Własna grafika — widget Premium 4x2
-            val teamId = loadTeamId(context)
-            var logoPath by remember {
-                mutableStateOf(
-                    if (teamId != -1) MatchPreferences.getCustomLogoUri(context, teamId) else null
-                )
-            }
-            var showLogoConfirmDialog by remember { mutableStateOf(false) }
-            var pendingLogoUri by remember { mutableStateOf<android.net.Uri?>(null) }
-
-            val logoLauncher = rememberLauncherForActivityResult(
-                ActivityResultContracts.GetContent()
-            ) { uri ->
-                uri?.let {
-                    pendingLogoUri = it
-                    showLogoConfirmDialog = true
+                    Spacer(Modifier.height(MatchlySpacing.s))
+                    Text(
+                        if (isPremium) stringResource(R.string.settings_refresh_note) else stringResource(R.string.settings_locked_premium),
+                        style = MaterialTheme.typography.bodySmall, color = MatchlyColors.TextTertiary
+                    )
                 }
             }
 
-            // Dialog potwierdzenia praw
-            if (showLogoConfirmDialog && pendingLogoUri != null) {
-                Dialog(onDismissRequest = { showLogoConfirmDialog = false; pendingLogoUri = null }) {
-                    Box(modifier = Modifier
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(NavyCard)) {
-                        Column(modifier = Modifier.padding(24.dp)) {
-                            Box(modifier = Modifier
-                                .fillMaxWidth()
-                                .height(1.dp)
-                                .background(GoldGradient))
-                            Spacer(modifier = Modifier.height(16.dp))
-                            Text("⚖️  Oświadczenie", fontSize = 16.sp,
-                                fontWeight = FontWeight.Bold, color = Gold)
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                "Wgrywając tę grafikę oświadczam, że:\n\n" +
-                                        "• Posiadam pełne prawa autorskie lub licencję\n" +
-                                        "• Grafika nie narusza praw osób trzecich\n" +
-                                        "• Biorę pełną odpowiedzialność za użycie tej grafiki\n\n" +
-                                        "Matchly nie ponosi odpowiedzialności za treść wgranej grafiki.",
-                                fontSize = 12.sp, color = TextLight
-                            )
-                            Spacer(modifier = Modifier.height(20.dp))
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Box(modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(NavyDark)
-                                    .clickable {
-                                        showLogoConfirmDialog = false; pendingLogoUri = null
-                                    }
-                                    .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center) {
-                                    Text("Anuluj", color = TextGray, fontSize = 13.sp)
-                                }
-                                Box(modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(SolidColor(Gold))
-                                    .clickable {
-                                        val savedPath = MatchPreferences.saveCustomLogoFromUri(
-                                            context, teamId, pendingLogoUri!!
-                                        )
-                                        if (savedPath != null) logoPath = savedPath
-                                        showLogoConfirmDialog = false
-                                        pendingLogoUri = null
-                                    }
-                                    .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center) {
-                                    Text("Akceptuję i wgraj", color = NavyDark,
-                                        fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            Box(modifier = Modifier
-                .fillMaxWidth()
-                .shadow(8.dp, RoundedCornerShape(20.dp))
-                .clip(RoundedCornerShape(20.dp))
-                .background(CardGradient)) {
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(GoldGradient))
-                Column(modifier = Modifier.padding(20.dp)) {
+            // ── Przezroczystość ──────────────────────────────
+            item {
+                MatchlyCard(Modifier.fillMaxWidth()) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("🖼️", fontSize = 20.sp)
-                        Spacer(modifier = Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text("Zastąp grafikę z logo Matchly", fontSize = 14.sp,
-                                color = TextWhite, fontWeight = FontWeight.Medium)
-                            Text("Widoczna w widgecie Premium 4x2",
-                                fontSize = 11.sp, color = TextGray)
-                        }
-                        Box(modifier = Modifier
-                            .clip(RoundedCornerShape(6.dp))
-                            .background(SolidColor(Gold))
-                            .padding(horizontal = 8.dp, vertical = 3.dp)) {
-                            Text("👑 Premium", fontSize = 10.sp, color = NavyDark,
-                                fontWeight = FontWeight.Bold)
+                        MatchlyIconBadge(MatchlyIcons.Palette)
+                        Spacer(Modifier.width(MatchlySpacing.s))
+                        Text(stringResource(R.string.settings_transparency), style = MaterialTheme.typography.titleSmall,
+                            color = MatchlyColors.TextPrimary, modifier = Modifier.weight(1f))
+                        Text("${(bgAlpha * 100).toInt()}%", style = MaterialTheme.typography.labelLarge, color = MatchlyColors.Gold)
+                    }
+                    Slider(
+                        value = bgAlpha,
+                        onValueChange = { bgAlpha = it; MatchPreferences.setBgTransparency(context, it) },
+                        valueRange = 0.3f..1.0f,
+                        colors = SliderDefaults.colors(
+                            thumbColor = MatchlyColors.Gold,
+                            activeTrackColor = MatchlyColors.Gold,
+                            inactiveTrackColor = MatchlyColors.SurfaceHigh
+                        )
+                    )
+                }
+            }
+
+            // ── Ikona wyjazdu ────────────────────────────────
+            item {
+                MatchlySectionTitle(stringResource(R.string.settings_away_icon), icon = MatchlyIcons.Plane)
+                MatchlyCard(Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.settings_away_icon_sub), style = MaterialTheme.typography.bodySmall,
+                        color = MatchlyColors.TextSecondary)
+                    Spacer(Modifier.height(MatchlySpacing.s))
+                    Row(horizontalArrangement = Arrangement.spacedBy(MatchlySpacing.xs)) {
+                        listOf(
+                            Triple(AwayIcon.PLANE, MatchlyIcons.Plane, R.string.settings_away_plane),
+                            Triple(AwayIcon.BUS, MatchlyIcons.Bus, R.string.settings_away_bus),
+                            Triple(AwayIcon.CAR, MatchlyIcons.Car, R.string.settings_away_car),
+                        ).forEach { (icon, iconRes, labelRes) ->
+                            val locked = icon != AwayIcon.PLANE && !isPremium
+                            AwayOption(
+                                icon = iconRes,
+                                label = stringResource(labelRes),
+                                selected = awayIconPref == icon && !locked,
+                                locked = locked,
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                awayIconPref = icon
+                                MatchPreferences.setAwayIcon(context, icon)
+                                markSaved()
+                            }
                         }
                     }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalAlignment = Alignment.CenterVertically) {
-                        Box(modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(NavyDark), contentAlignment = Alignment.Center) {
+                }
+            }
+
+            // ── Własna grafika ───────────────────────────────
+            item {
+                MatchlySectionTitle(
+                    stringResource(R.string.settings_custom_logo), icon = MatchlyIcons.Football,
+                    action = { MatchlyPremiumBadge(stringResource(R.string.badge_premium)) }
+                )
+                MatchlyCard(Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.settings_custom_logo_sub), style = MaterialTheme.typography.bodySmall,
+                        color = MatchlyColors.TextSecondary)
+                    Spacer(Modifier.height(MatchlySpacing.s))
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            Modifier
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(MatchlyRadius.m))
+                                .background(MatchlyColors.SurfaceHigh)
+                                .border(1.dp, MatchlyColors.Border, RoundedCornerShape(MatchlyRadius.m)),
+                            contentAlignment = Alignment.Center
+                        ) {
                             if (logoPath != null) {
                                 Image(
                                     painter = rememberAsyncImagePainter(logoPath),
-                                    contentDescription = "Grafika",
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .clip(RoundedCornerShape(12.dp)))
+                                    contentDescription = stringResource(R.string.settings_custom_logo),
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxSize()
+                                )
                             } else {
-                                Text("🖼️", fontSize = 24.sp)
+                                MatchlyIcon(MatchlyIcons.Football, contentDescription = null, tint = MatchlyColors.TextTertiary)
                             }
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Box(modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(Gold.copy(alpha = 0.15f))
-                                .clickable { logoLauncher.launch("image/*") }
-                                .padding(vertical = 10.dp),
-                                contentAlignment = Alignment.Center) {
-                                Text(if (logoPath != null) "Zmień własną grafikę"
-                                else "Wgraj własną grafikę",
-                                    fontSize = 13.sp, color = Gold, fontWeight = FontWeight.Bold)
-                            }
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text("Oświadczam, że posiadam prawa do tej grafiki",
-                                fontSize = 10.sp, color = TextGray)
-                        }
-                        if (logoPath != null) {
-                            Box(modifier = Modifier
-                                .clip(RoundedCornerShape(6.dp))
-                                .background(Color.Red.copy(alpha = 0.2f))
-                                .clickable {
-                                    MatchPreferences.clearCustomLogo(context, teamId)
-                                    logoPath = null
-                                }
-                                .padding(horizontal = 8.dp, vertical = 6.dp)) {
-                                Text("✕", fontSize = 14.sp, color = Color.Red.copy(alpha = 0.8f))
+                        Spacer(Modifier.width(MatchlySpacing.s))
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(MatchlySpacing.xs)) {
+                            MatchlySecondaryButton(
+                                text = stringResource(if (logoPath != null) R.string.settings_custom_logo_change else R.string.settings_custom_logo_upload),
+                                onClick = { logoLauncher.launch("image/*") },
+                                icon = MatchlyIcons.Add,
+                                enabled = teamId != -1,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            if (logoPath != null) {
+                                Text(
+                                    stringResource(R.string.settings_custom_logo_remove),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MatchlyColors.Error,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(MatchlyRadius.s))
+                                        .clickable(role = Role.Button) {
+                                            MatchPreferences.clearCustomLogo(context, teamId)
+                                            logoPath = null
+                                            markSaved()
+                                        }
+                                        .padding(vertical = MatchlySpacing.xs, horizontal = MatchlySpacing.xxs)
+                                )
                             }
                         }
                     }
-                    if (logoPath != null) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text("✓ Grafika zostanie użyta w widgecie Premium po odświeżeniu",
-                            fontSize = 11.sp, color = Gold)
-                    }
+                    Spacer(Modifier.height(MatchlySpacing.s))
+                    Text(
+                        stringResource(
+                            when {
+                                teamId == -1 -> R.string.settings_custom_logo_no_team
+                                logoPath != null -> R.string.settings_custom_logo_ok
+                                else -> R.string.settings_custom_logo_rights
+                            }
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = if (logoPath != null) MatchlyColors.Gold else MatchlyColors.TextTertiary
+                    )
                 }
+            }
+
+            // ── Język ────────────────────────────────────────
+            item {
+                MatchlySectionTitle(stringResource(R.string.settings_language), icon = MatchlyIcons.Language)
+                MatchlySegmentedControl(
+                    options = listOf(MatchlyIcons.Language to "Polski", MatchlyIcons.Language to "English"),
+                    selectedIndex = if (language == "en") 1 else 0,
+                    onSelect = { index ->
+                        val code = if (index == 1) "en" else "pl"
+                        if (code != language) {
+                            language = code
+                            MatchPreferences.setAppLanguage(context, code)
+                            (context as? ComponentActivity)?.recreate()
+                        }
+                    }
+                )
+            }
+
+            item {
+                Text(stringResource(R.string.settings_refresh_note), style = MaterialTheme.typography.bodySmall,
+                    color = MatchlyColors.TextTertiary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
             }
         }
 
-        item {
-            // Język
-            Box(modifier = Modifier
-                .fillMaxWidth()
-                .shadow(8.dp, RoundedCornerShape(20.dp))
-                .clip(RoundedCornerShape(20.dp))
-                .background(CardGradient)) {
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(GoldGradient))
-                Column(modifier = Modifier.padding(20.dp)) {
-                    Text("🌍  Język widgetu", fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold, color = Gold)
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        listOf("pl" to "🇵🇱  PL", "en" to "🏴  EN")
-                            .forEach { (code, label) ->
-                                Box(modifier = Modifier
-                                    .weight(1f)
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        if (language == code)
-                                            SolidColor(Gold)
-                                        else Brush.horizontalGradient(
-                                            listOf(
-                                                NavyBorder,
-                                                NavyBorder
-                                            )
-                                        )
-                                    )
-                                    .clickable {
-                                        language = code
-                                        MatchPreferences.setAppLanguage(context, code)
-                                        (context as? ComponentActivity)?.recreate()
-                                    }
-                                    .padding(vertical = 12.dp),
-                                    contentAlignment = Alignment.Center) {
-                                    Text(label, fontSize = 13.sp,
-                                        color = if (language == code) NavyDark else TextGray,
-                                        fontWeight = if (language == code) FontWeight.Bold
-                                        else FontWeight.Normal)
-                                }
-                            }
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-        }
+        // Potwierdzenie zapisu
+        SavedToast(savedTick, Modifier.align(Alignment.BottomCenter).padding(bottom = MatchlySpacing.l))
+    }
+}
 
-        item {
-            Box(modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(Gold.copy(alpha = 0.08f))
-                .padding(16.dp)) {
-                Text("Zmiany zostaną zastosowane po odswieżeniu widgetu",
-                    fontSize = 12.sp, color = TextGray, textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth())
+// ── Elementy ekranu ───────────────────────────────────────────
+
+@Composable
+private fun SwitchRow(
+    @DrawableRes icon: Int,
+    titleRes: Int,
+    subtitleRes: Int,
+    checked: Boolean,
+    premiumOnly: Boolean = false,
+    isPremium: Boolean = true,
+    onChange: (Boolean) -> Unit
+) {
+    val locked = premiumOnly && !isPremium
+    MatchlyListItem(
+        title = stringResource(titleRes),
+        subtitle = if (locked) stringResource(R.string.settings_locked_premium) else stringResource(subtitleRes),
+        icon = icon,
+        modifier = Modifier.alpha(if (locked) 0.6f else 1f),
+        trailing = {
+            MatchlySwitch(
+                checked = checked && !locked,
+                onCheckedChange = { if (!locked) onChange(it) },
+                enabled = !locked
+            )
+        }
+    )
+}
+
+@Composable
+private fun RowDivider() {
+    HorizontalDivider(color = MatchlyColors.Border, modifier = Modifier.padding(start = 64.dp))
+}
+
+@Composable
+private fun AwayOption(
+    @DrawableRes icon: Int,
+    label: String,
+    selected: Boolean,
+    locked: Boolean,
+    modifier: Modifier,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = modifier
+            .heightIn(min = 72.dp)
+            .clip(RoundedCornerShape(MatchlyRadius.m))
+            .background(if (selected) MatchlyColors.Gold else MatchlyColors.SurfaceHigh)
+            .border(1.dp, if (selected) MatchlyColors.Gold else MatchlyColors.Border, RoundedCornerShape(MatchlyRadius.m))
+            .clickable(enabled = !locked, role = Role.RadioButton, onClick = onClick)
+            .alpha(if (locked) 0.5f else 1f)
+            .padding(vertical = MatchlySpacing.s),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(painterResource(icon), contentDescription = null,
+            tint = if (selected) MatchlyColors.OnGold else MatchlyColors.TextSecondary, modifier = Modifier.size(22.dp))
+        Spacer(Modifier.height(MatchlySpacing.xxs))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = MaterialTheme.typography.labelMedium,
+                color = if (selected) MatchlyColors.OnGold else MatchlyColors.TextSecondary)
+            if (locked) {
+                Spacer(Modifier.width(MatchlySpacing.xxs))
+                Icon(painterResource(MatchlyIcons.Lock), contentDescription = null,
+                    tint = MatchlyColors.TextTertiary, modifier = Modifier.size(12.dp))
             }
-            Spacer(modifier = Modifier.height(30.dp))
+        }
+    }
+}
+
+@Composable
+private fun SavedToast(tick: Int, modifier: Modifier) {
+    var visible by remember { mutableStateOf(false) }
+    LaunchedEffect(tick) {
+        if (tick > 0) {
+            visible = true
+            kotlinx.coroutines.delay(1800)
+            visible = false
+        }
+    }
+    AnimatedVisibility(visible = visible, enter = fadeIn(), exit = fadeOut(), modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(50))
+                .background(MatchlyColors.SurfaceHigh)
+                .border(1.dp, MatchlyColors.Gold.copy(alpha = 0.5f), RoundedCornerShape(50))
+                .padding(horizontal = MatchlySpacing.m, vertical = MatchlySpacing.xs),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            MatchlyIcon(MatchlyIcons.Check, contentDescription = null, tint = MatchlyColors.Gold, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(MatchlySpacing.xxs))
+            Text(stringResource(R.string.settings_saved), style = MaterialTheme.typography.labelLarge, color = MatchlyColors.TextPrimary)
         }
     }
 }

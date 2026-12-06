@@ -234,7 +234,7 @@ fun MatchlyApp() {
                 onOpenPrivacy = { currentScreen = "privacy" },
                 onOpenDesignSystem = { currentScreen = "designsystem" },
             )
-            "settings" -> SettingsScreen(onMenuToggle = {})
+            "settings" -> SettingsScreen(onBack = { currentScreen = "more" })
             "premium" -> PremiumScreen(
                onMenuToggle = {},
                //onPurchase = {
