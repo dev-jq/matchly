@@ -55,7 +55,6 @@
     <string name="more_premium_active">Aktywne</string>
     <string name="more_about">O aplikacji</string>
     <string name="more_privacy">Polityka prywatności</string>
-    <string name="more_design_system">Design System (debug)</string>
     <string name="matches_empty_title">Brak własnej drużyny</string>
     <string name="matches_empty_msg">Dodaj własną drużynę, aby prowadzić jej terminarz.</string>
     <string name="header_subtitle">Następny mecz w zasięgu wzroku</string>

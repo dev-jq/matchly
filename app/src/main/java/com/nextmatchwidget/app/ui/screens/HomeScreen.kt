@@ -72,7 +72,9 @@ fun HomeScreen(
     onAddCustomTeam: () -> Unit,
     onNavigateToMatches: () -> Unit,
     onNavigateToSettings: () -> Unit,
-    onShowAd: () -> Unit = {}
+    onShowAd: () -> Unit = {},
+    // Źródło najbliższego meczu — domyślnie repozytorium (to samo co widget); podmieniane w testach zrzutów ekranu
+    loadNextMatch: suspend (android.content.Context) -> MatchResult = { MatchRepository(it).getNextMyTeamMatch() }
 ) {
     val context = LocalContext.current
     val locale = Locale(MatchPreferences.appLanguage(context))
@@ -83,7 +85,7 @@ fun HomeScreen(
     LaunchedEffect(favoriteTeam?.id) {
         if (favoriteTeam == null) return@LaunchedEffect
         favoriteState = try {
-            when (val result = MatchRepository(context).getNextMyTeamMatch()) {
+            when (val result = loadNextMatch(context)) {
                 is MatchResult.Success -> NextMatchState.Found(result.match.toInfo(favoriteTeam, locale))
                 is MatchResult.NoInternet -> result.cachedMatch?.let { NextMatchState.Found(it.toInfo(favoriteTeam, locale)) }
                     ?: NextMatchState.Offline

@@ -29,7 +29,6 @@ fun MoreScreen(
     onOpenPremium: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenPrivacy: () -> Unit,
-    onOpenDesignSystem: () -> Unit,
 ) {
     val isPremium = MatchPreferences.isPremium(LocalContext.current)
     val chevron: @Composable () -> Unit = {
@@ -82,15 +81,6 @@ fun MoreScreen(
                 trailing = chevron,
                 onClick = onOpenPrivacy
             )
-            if (BuildConfig.DEBUG) {
-                divider()
-                MatchlyListItem(
-                    title = stringResource(R.string.more_design_system),
-                    icon = MatchlyIcons.Palette,
-                    trailing = chevron,
-                    onClick = onOpenDesignSystem
-                )
-            }
         }
     }
 }
