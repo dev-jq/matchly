@@ -1,103 +1,71 @@
 package com.nextmatchwidget.app.ui.screens
 
-import android.content.Context
-import android.net.Uri
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.Image
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
-import androidx.compose.runtime.derivedStateOf
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.lifecycle.lifecycleScope
-import coil.compose.rememberAsyncImagePainter
-import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import com.google.android.gms.ads.MobileAds
 import com.nextmatchwidget.app.BuildConfig
 import com.nextmatchwidget.app.R
-import com.nextmatchwidget.app.billing.BillingManager
-import com.nextmatchwidget.app.data.*
-import com.nextmatchwidget.app.data.MatchPreferences.AwayIcon
-import com.nextmatchwidget.app.repository.MatchRepository
+import com.nextmatchwidget.app.data.MatchPreferences
 import com.nextmatchwidget.app.ui.components.*
-import com.nextmatchwidget.app.ui.theme.*
-import com.nextmatchwidget.app.widget.MatchWidget
-import com.nextmatchwidget.app.widget.MatchWidgetLarge
-import com.nextmatchwidget.app.widget.MatchWidgetSmall
+import com.nextmatchwidget.app.ui.theme.MatchlyColors
+import com.nextmatchwidget.app.ui.theme.MatchlyIcons
+import com.nextmatchwidget.app.ui.theme.MatchlySpacing
 
-// Informacje o aplikacji.
+// Informacje o aplikacji (Matchly 2.0).
 
 @Composable
-fun AboutScreen(onMenuToggle: () -> Unit) {
-    Column(modifier = Modifier
-        .fillMaxSize()
-        .padding(20.dp)) {
-        Spacer(modifier = Modifier.height(20.dp))
-        AppHeader(onMenuToggle = onMenuToggle)
-        Spacer(modifier = Modifier.height(40.dp))
-        Box(modifier = Modifier
-            .fillMaxWidth()
-            .shadow(8.dp, RoundedCornerShape(20.dp))
-            .clip(RoundedCornerShape(20.dp))
-            .background(CardGradient)) {
-            Box(modifier = Modifier
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(GoldGradient))
-            Column(modifier = Modifier.padding(28.dp),
-                horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("Matchly", fontSize = 28.sp, fontWeight = FontWeight.Bold, color = Gold)
-                Text("v${BuildConfig.VERSION_NAME}", fontSize = 13.sp, color = TextGray)
-                Spacer(modifier = Modifier.height(16.dp))
-                GoldLineDivider()
-                Spacer(modifier = Modifier.height(16.dp))
-                Text("Następny mecz w zasięgu wzroku", fontSize = 14.sp,
-                    color = TextLight, textAlign = TextAlign.Center)
-                Spacer(modifier = Modifier.height(8.dp))
-                Text("2026 Matchly. Wszelkie prawa zastrzeżone.",
-                    fontSize = 11.sp, color = TextGray, textAlign = TextAlign.Center)
-            }
+@Suppress("UNUSED_PARAMETER")
+fun AboutScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = MatchlySpacing.screenHorizontal, vertical = MatchlySpacing.xs),
+        verticalArrangement = Arrangement.spacedBy(MatchlySpacing.m)
+    ) {
+        MatchlyScreenTitle(stringResource(R.string.more_about), onBack = onBack)
+        MatchlyCard(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(MatchlySpacing.xl)) {
+            Image(painterResource(R.drawable.matchly_logo_app), contentDescription = "Matchly logo",
+                modifier = Modifier.size(120.dp).align(Alignment.CenterHorizontally))
+            Spacer(Modifier.height(MatchlySpacing.s))
+            Text("Matchly", style = MaterialTheme.typography.headlineMedium, color = MatchlyColors.TextPrimary,
+                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Text(stringResource(R.string.about_version, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.labelMedium,
+                color = MatchlyColors.Gold, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(MatchlySpacing.m))
+            HorizontalDivider(color = MatchlyColors.Border)
+            Spacer(Modifier.height(MatchlySpacing.m))
+            Text(stringResource(R.string.about_tagline), style = MaterialTheme.typography.bodyMedium,
+                color = MatchlyColors.TextSecondary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            Spacer(Modifier.height(MatchlySpacing.xs))
+            Text(stringResource(R.string.about_rights), style = MaterialTheme.typography.bodySmall,
+                color = MatchlyColors.TextTertiary, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+        }
+        MatchlyCard(Modifier.fillMaxWidth()) {
+            MatchlySectionTitle(stringResource(R.string.about_licenses_title), icon = MatchlyIcons.Info)
+            Text(stringResource(R.string.about_licenses), style = MaterialTheme.typography.bodySmall,
+                color = MatchlyColors.TextSecondary)
         }
     }
 }

@@ -236,14 +236,14 @@ fun MatchlyApp() {
             )
             "settings" -> SettingsScreen(onBack = { currentScreen = "more" })
             "premium" -> PremiumScreen(
-               onMenuToggle = {},
+               onBack = { currentScreen = "more" },
                //onPurchase = {
                    //val activity = context as? Activity
                    //activity?.let { billingManager.purchasePremium(it) }
                //}
            )
-            "about" -> AboutScreen(onMenuToggle = {})
-            "privacy" -> PrivacyScreen(onMenuToggle = {})
+            "about" -> AboutScreen(onBack = { currentScreen = "more" })
+            "privacy" -> PrivacyScreen(onBack = { currentScreen = "more" })
             "designsystem" -> DesignSystemScreen(onBack = { currentScreen = "more" })
         }
 
