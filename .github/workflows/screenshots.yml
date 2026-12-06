@@ -1,8 +1,13 @@
 name: Screenshots (README)
 
-# Uruchamiane ręcznie: generuje zrzuty ekranów (Robolectric) i commituje je do docs/screenshots.
+# Uruchamiane ręcznie lub po zmianie testu zrzutów: generuje zrzuty ekranów (Robolectric) i commituje je do docs/screenshots.
 on:
   workflow_dispatch:
+  push:
+    branches: [ "redesign/**" ]
+    paths:
+      - ".github/workflows/screenshots.yml"
+      - "app/src/test/java/com/nextmatchwidget/app/screenshots/**"
 
 permissions:
   contents: write
