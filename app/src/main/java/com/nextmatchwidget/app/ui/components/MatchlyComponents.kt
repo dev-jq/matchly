@@ -388,3 +388,108 @@ fun MatchlyErrorState(
         }
     }
 }
+
+/** Pole wyszukiwania z ikoną lupy i przyciskiem czyszczenia. */
+@Composable
+fun MatchlySearchField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    clearDescription: String,
+    modifier: Modifier = Modifier,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = modifier.fillMaxWidth(),
+        placeholder = { Text(placeholder, color = MatchlyColors.TextTertiary, style = MaterialTheme.typography.bodyMedium) },
+        leadingIcon = { MatchlyIcon(com.nextmatchwidget.app.ui.theme.MatchlyIcons.Search, contentDescription = null) },
+        trailingIcon = if (value.isNotEmpty()) {
+            {
+                androidx.compose.material3.IconButton(onClick = { onValueChange("") }) {
+                    MatchlyIcon(com.nextmatchwidget.app.ui.theme.MatchlyIcons.Close, contentDescription = clearDescription)
+                }
+            }
+        } else null,
+        singleLine = true,
+        textStyle = MaterialTheme.typography.bodyLarge,
+        shape = RoundedCornerShape(MatchlyRadius.m),
+        colors = OutlinedTextFieldDefaults.colors(
+            focusedTextColor = MatchlyColors.TextPrimary,
+            unfocusedTextColor = MatchlyColors.TextPrimary,
+            focusedContainerColor = MatchlyColors.Surface,
+            unfocusedContainerColor = MatchlyColors.Surface,
+            focusedBorderColor = MatchlyColors.Gold,
+            unfocusedBorderColor = MatchlyColors.Border,
+            cursorColor = MatchlyColors.Gold,
+        )
+    )
+}
+
+/**
+ * Okno dialogowe w stylu Matchly: opcjonalna ikona, tytuł, opis, treść i przyciski.
+ * Przyciski układane w wierszu: [dismissText] (drugorzędny) + [confirmText] (główny).
+ */
+@Composable
+fun MatchlyDialog(
+    title: String,
+    onDismissRequest: () -> Unit,
+    @DrawableRes icon: Int? = null,
+    message: String? = null,
+    confirmText: String? = null,
+    onConfirm: (() -> Unit)? = null,
+    dismissText: String? = null,
+    onDismiss: (() -> Unit)? = null,
+    destructive: Boolean = false,
+    content: (@Composable ColumnScope.() -> Unit)? = null,
+) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismissRequest) {
+        MatchlyCard(
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(MatchlySpacing.xl)
+        ) {
+            if (icon != null) {
+                MatchlyIcon(icon, contentDescription = null,
+                    tint = if (destructive) MatchlyColors.Error else MatchlyColors.Gold,
+                    modifier = Modifier.size(32.dp).align(Alignment.CenterHorizontally))
+                Spacer(Modifier.height(MatchlySpacing.s))
+            }
+            Text(title, style = MaterialTheme.typography.titleLarge, color = MatchlyColors.TextPrimary,
+                textAlign = if (icon != null) TextAlign.Center else TextAlign.Start,
+                modifier = Modifier.fillMaxWidth())
+            if (message != null) {
+                Spacer(Modifier.height(MatchlySpacing.xs))
+                Text(message, style = MaterialTheme.typography.bodyMedium, color = MatchlyColors.TextSecondary,
+                    textAlign = if (icon != null) TextAlign.Center else TextAlign.Start,
+                    modifier = Modifier.fillMaxWidth())
+            }
+            if (content != null) {
+                Spacer(Modifier.height(MatchlySpacing.l))
+                content()
+            }
+            if (confirmText != null || dismissText != null) {
+                Spacer(Modifier.height(MatchlySpacing.xl))
+                Row(horizontalArrangement = Arrangement.spacedBy(MatchlySpacing.s)) {
+                    if (dismissText != null) {
+                        MatchlySecondaryButton(dismissText, onDismiss ?: onDismissRequest, modifier = Modifier.weight(1f))
+                    }
+                    if (confirmText != null && onConfirm != null) {
+                        if (destructive) {
+                            Button(
+                                onClick = onConfirm,
+                                modifier = Modifier.weight(1f).heightIn(min = MatchlySize.buttonHeight),
+                                shape = RoundedCornerShape(MatchlyRadius.m),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MatchlyColors.Error,
+                                    contentColor = MatchlyColors.TextPrimary
+                                )
+                            ) { Text(confirmText, style = MaterialTheme.typography.labelLarge, maxLines = 1) }
+                        } else {
+                            MatchlyPrimaryButton(confirmText, onConfirm, modifier = Modifier.weight(1f))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
