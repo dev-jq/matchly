@@ -1,4 +1,4 @@
-package com.nextmatchwidget.app
+package com.nextmatchwidget.app.data
 
 import android.content.Context
 import android.net.Uri
