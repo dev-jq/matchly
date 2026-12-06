@@ -1,8 +1,26 @@
 # Changelog
 
-Wszystkie istotne zmiany w aplikacji Matchly. Wersje pośrednie redesignu pozostają w numeracji 1.x.x; wersja 2.0.0 zostanie wydana po zakończeniu redesignu, testach regresji i akceptacji właściciela projektu.
+Wszystkie istotne zmiany w aplikacji Matchly.
 
-## [Unreleased] — redesign Matchly 2.0 (branch `redesign/matchly-2.0`)
+## 2.0.0 (versionCode 11) — Matchly 2.0 — 2026-12-06
+
+Nowa generacja interfejsu aplikacji. Widgety (wygląd, rozmiary, aktualizacje, Free/Premium) oraz dane i ustawienia użytkowników pozostają bez zmian.
+
+- Nowy Design System: granatowo-złota paleta, typografia Manrope, spójne odstępy i zaokrąglenia, ikony wektorowe zamiast emoji.
+- Nowe logo w aplikacji i nowa ikona aplikacji (adaptacyjna, z wersją monochromatyczną).
+- Dolna nawigacja (Start, Drużyny, Mecze, Więcej) zamiast menu hamburgerowego.
+- Przeprojektowane ekrany: Start, Drużyny, Mecze, formularze drużyny i meczu, Ustawienia i konfiguracja widgetów, Premium, O aplikacji, Polityka prywatności.
+- Onboarding z instrukcją dodawania widgetu (pokazywany raz).
+- Pełne teksty interfejsu w PL i EN.
+- Poprawki: bezpieczny zapis własnych drużyn i meczów (nazwy z cudzysłowem), edycja meczu zachowuje dane, informacja o limicie meczów.
+- Kod: podział `MainActivity.kt` na pakiety, testy jednostkowe zapisu danych, CI (GitHub Actions) z buildem APK i zrzutami ekranów.
+- Zakup Premium pozostaje wyłączony.
+
+## Wersje pośrednie redesignu (branch `redesign/matchly-2.0`)
+
+### 2.0.0 — przygotowanie wydania
+- Usunięty debugowy podgląd Design Systemu.
+- README z aktualnymi zrzutami ekranów (generowanymi automatycznie — workflow „Screenshots”).
 
 ### 1.7.0 (versionCode 10) — Etap 8–9: onboarding i ikona aplikacji
 - Onboarding (2 strony): logo i korzyści, instrukcja dodania widgetu; „Pomiń” / „Dalej” / „Rozpocznij”. Pokazywany raz — nowym użytkownikom i raz po aktualizacji (nowy klucz `onboarding_v2_done`, istniejące ustawienia bez zmian).
