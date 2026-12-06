@@ -4,6 +4,17 @@ Wszystkie istotne zmiany w aplikacji Matchly. Wersje pośrednie redesignu pozost
 
 ## [Unreleased] — redesign Matchly 2.0 (branch `redesign/matchly-2.0`)
 
+### 1.2.0 (versionCode 5) — Etap 3: nawigacja i ekran główny
+- Dolna nawigacja: Start, Drużyny, Mecze, Więcej — zastępuje menu hamburgerowe.
+- Zakładka „Więcej”: Ustawienia, Premium, O aplikacji, Polityka prywatności (+ podgląd Design Systemu w debug).
+- Zakładka „Mecze” bez własnej drużyny: pusty stan z przyciskiem dodania drużyny.
+- Nowy nagłówek marki: logo, nazwa, oznaczenie Premium/Free w prawym górnym rogu (wszystkie ekrany).
+- Nowy ekran główny: powitanie, karty „Obserwowana” i „Własny terminarz” z najbliższym meczem, szybkie akcje (Dodaj mecz, Dodaj drużynę, Widgety, Ustawienia).
+- Instrukcja dodawania widgetu przeniesiona do okna „Widgety”.
+- Nowe teksty w PL i EN (`strings.xml`).
+- Przycisk „Wstecz”: podstrony „Więcej” wracają do listy „Więcej”, pozostałe zakładki do Startu.
+- Widgety bez zmian.
+
 ### 1.1.0 (versionCode 4) — Etap 2: Design System
 - Design System aplikacji (`ui/theme/MatchlyTheme.kt`): paleta granat/złoto z briefu, typografia Manrope, odstępy, zaokrąglenia, rozmiary.
 - Motyw Material 3 nałożony na całą aplikację — font Manrope i nowe kolory na wszystkich ekranach.
