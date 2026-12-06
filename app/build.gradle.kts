@@ -70,6 +70,17 @@ android {
         }
     }
 
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                // ./gradlew testDebugUnitTest -Pscreenshots=true  → zapis zrzutów do docs/screenshots
+                it.systemProperty("matchly.screenshots", project.findProperty("screenshots") ?: "false")
+                it.systemProperty("matchly.screenshotDir", rootProject.file("docs/screenshots").absolutePath)
+            }
+        }
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true
@@ -124,6 +135,12 @@ dependencies {
 
     // Testy jednostkowe (wymagane przez ExampleUnitTest.kt)
     testImplementation("junit:junit:4.13.2")
+    // Zrzuty ekranu do README (Robolectric + Compose, tylko testy — nie trafia do APK)
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation(platform("androidx.compose:compose-bom:2024.09.00"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
 }
