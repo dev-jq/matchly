@@ -1,312 +1,222 @@
 package com.nextmatchwidget.app.ui.screens
 
-import android.content.Context
-import android.net.Uri
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.Image
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
-import androidx.compose.runtime.derivedStateOf
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.lifecycle.lifecycleScope
-import coil.compose.rememberAsyncImagePainter
-import kotlinx.coroutines.launch
+import com.nextmatchwidget.app.BuildConfig
+import com.nextmatchwidget.app.R
+import com.nextmatchwidget.app.data.MatchPreferences
+import com.nextmatchwidget.app.data.Team
+import com.nextmatchwidget.app.data.loadCustomMatches
+import com.nextmatchwidget.app.repository.MatchRepository
+import com.nextmatchwidget.app.repository.MatchResult
+import com.nextmatchwidget.app.ui.components.*
+import com.nextmatchwidget.app.ui.theme.MatchlyColors
+import com.nextmatchwidget.app.ui.theme.MatchlyIcons
+import com.nextmatchwidget.app.ui.theme.MatchlyRadius
+import com.nextmatchwidget.app.ui.theme.MatchlySpacing
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
-import com.google.android.gms.ads.MobileAds
-import com.nextmatchwidget.app.BuildConfig
-import com.nextmatchwidget.app.R
-import com.nextmatchwidget.app.billing.BillingManager
-import com.nextmatchwidget.app.data.*
-import com.nextmatchwidget.app.data.MatchPreferences.AwayIcon
-import com.nextmatchwidget.app.repository.MatchRepository
-import com.nextmatchwidget.app.ui.components.*
-import com.nextmatchwidget.app.ui.theme.*
-import com.nextmatchwidget.app.widget.MatchWidget
-import com.nextmatchwidget.app.widget.MatchWidgetLarge
-import com.nextmatchwidget.app.widget.MatchWidgetSmall
+import java.util.TimeZone
 
-// Ekran główny.
+// Ekran główny (Matchly 2.0).
+
+/** Następny mecz w formie gotowej do wyświetlenia. */
+private data class NextMatchInfo(val opponent: String, val isHome: Boolean, val date: String, val time: String)
+
+private sealed interface NextMatchState {
+    data object Loading : NextMatchState
+    data class Found(val info: NextMatchInfo) : NextMatchState
+    data object None : NextMatchState
+    data object Offline : NextMatchState
+}
 
 @Composable
 fun HomeScreen(
     favoriteTeam: Team?,
     customTeams: List<Team>,
-    onMenuToggle: () -> Unit,
     onNavigateToTeams: () -> Unit,
     onAddCustomTeam: () -> Unit,
     onNavigateToMatches: () -> Unit,
+    onNavigateToSettings: () -> Unit,
     onShowAd: () -> Unit = {}
 ) {
     val context = LocalContext.current
+    val locale = Locale(MatchPreferences.appLanguage(context))
+    var showWidgetHowTo by remember { mutableStateOf(false) }
 
-    LazyColumn(modifier = Modifier
-        .fillMaxSize()
-        .padding(horizontal = 20.dp)) {
+    // Następny mecz obserwowanej drużyny — to samo źródło i cache co widget
+    var favoriteState by remember(favoriteTeam?.id) { mutableStateOf<NextMatchState>(NextMatchState.Loading) }
+    LaunchedEffect(favoriteTeam?.id) {
+        if (favoriteTeam == null) return@LaunchedEffect
+        favoriteState = try {
+            when (val result = MatchRepository(context).getNextMyTeamMatch()) {
+                is MatchResult.Success -> NextMatchState.Found(result.match.toInfo(favoriteTeam, locale))
+                is MatchResult.NoInternet -> result.cachedMatch?.let { NextMatchState.Found(it.toInfo(favoriteTeam, locale)) }
+                    ?: NextMatchState.Offline
+                else -> NextMatchState.None
+            }
+        } catch (e: Exception) { NextMatchState.None }
+    }
+
+    // Następny mecz własnej drużyny (lokalny terminarz)
+    val customTeam = customTeams.firstOrNull()
+    val customNext = remember(customTeam?.id) {
+        customTeam?.let { team ->
+            val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
+            loadCustomMatches(context, team.id)
+                .filter { it.date >= today }
+                .sortedBy { "${it.date} ${it.time}" }
+                .firstOrNull()
+                ?.let { m ->
+                    val isHome = m.homeTeam.equals(team.name, ignoreCase = true)
+                    NextMatchInfo(
+                        opponent = if (isHome) m.awayTeam else m.homeTeam,
+                        isHome = isHome,
+                        date = formatLocalDate(m.date, locale),
+                        time = m.time
+                    )
+                }
+        }
+    }
+
+    if (showWidgetHowTo) WidgetHowToDialog(onDismiss = { showWidgetHowTo = false })
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            start = MatchlySpacing.screenHorizontal, end = MatchlySpacing.screenHorizontal,
+            top = MatchlySpacing.l, bottom = MatchlySpacing.xl
+        ),
+        verticalArrangement = Arrangement.spacedBy(MatchlySpacing.l)
+    ) {
+        item { MatchlyBrandHeader() }
+
         item {
-            Spacer(modifier = Modifier.height(20.dp))
-            AppHeader(onMenuToggle = onMenuToggle)
-            Spacer(modifier = Modifier.height(24.dp))
+            Column {
+                Text(stringResource(R.string.home_greeting), style = MaterialTheme.typography.headlineMedium,
+                    color = MatchlyColors.TextPrimary)
+                Text(stringResource(R.string.home_greeting_sub), style = MaterialTheme.typography.bodyMedium,
+                    color = MatchlyColors.TextSecondary)
+            }
         }
 
-        // Karty główne
+        // Dwie karty: obserwowana drużyna + własny terminarz
         item {
-            Row(modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-
-                // LEWY — Moja drużyna (serce SVG)
-                Box(modifier = Modifier
-                    .weight(1f)
-                    .shadow(8.dp, RoundedCornerShape(20.dp))
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(CardGradient)
-                    .clickable { onNavigateToTeams() }
+            Row(
+                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                horizontalArrangement = Arrangement.spacedBy(MatchlySpacing.s)
+            ) {
+                TeamCard(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    label = stringResource(R.string.home_followed_team),
+                    icon = MatchlyIcons.FavoriteFilled,
+                    highlighted = favoriteTeam != null,
+                    onClick = onNavigateToTeams
                 ) {
-                    Box(modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(GoldGradient))
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(Gold.copy(alpha = 0.15f)),
-                                contentAlignment = Alignment.Center) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.ic_favorite_border),
-                                    contentDescription = "ulubiona",
-                                    modifier = Modifier.size(18.dp),
-                                    colorFilter = androidx.compose.ui.graphics.ColorFilter
-                                        .tint(Gold)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text("Obserwowana drużyna", fontSize = 12.sp,
-                                color = TextGray, fontWeight = FontWeight.Medium)
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        if (favoriteTeam != null) {
-                            Text(favoriteTeam.name, fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold, color = TextWhite)
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text("${favoriteTeam.country} ${favoriteTeam.league}",
-                                fontSize = 11.sp, color = TextGray)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text(when (favoriteTeam.type) {
-                                TeamType.CLUB -> "⚽ Klub"
-                                TeamType.NATIONAL -> "🌍 Reprezentacja"
-                                TeamType.CUSTOM -> "📋 Własna"
-                            }, fontSize = 10.sp, color = Gold)
-                        } else {
-                            Text("Nie masz wybranej drużyny do obserwowania", fontSize = 13.sp, color = TextGray)
-                        }
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Box(modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(SolidColor(Gold))
-                            .padding(vertical = 8.dp),
-                            contentAlignment = Alignment.Center) {
-                            Text(if (favoriteTeam != null) "Zmień" else "Wybierz drużynę",
-                                fontSize = 11.sp, color = NavyDark, fontWeight = FontWeight.Bold)
+                    if (favoriteTeam == null) {
+                        EmptyCardBody(
+                            message = stringResource(R.string.home_no_team),
+                            action = stringResource(R.string.home_choose_team),
+                            onAction = onNavigateToTeams
+                        )
+                    } else {
+                        TeamTitle(favoriteTeam.name, "${favoriteTeam.country} ${favoriteTeam.league}".trim())
+                        Spacer(Modifier.weight(1f))
+                        when (val s = favoriteState) {
+                            NextMatchState.Loading -> SmallNote(stringResource(R.string.home_loading))
+                            NextMatchState.None -> SmallNote(stringResource(R.string.home_no_matches))
+                            NextMatchState.Offline -> SmallNote(stringResource(R.string.home_offline))
+                            is NextMatchState.Found -> NextMatchBlock(s.info)
                         }
                     }
                 }
 
-                // PRAWY — Własna drużyna / terminarz drużyny
-                val hasCustomTeam = customTeams.isNotEmpty()
-                val customTeam = customTeams.firstOrNull()
-                val customMatches = if (customTeam != null)
-                    loadCustomMatches(context, customTeam.id) else emptyList()
-                val nextMatch = customMatches
-                    .filter { it.date >= SimpleDateFormat("yyyy-MM-dd",
-                        Locale.getDefault()).format(Date()) }
-                    .sortedBy { "${it.date} ${it.time}" }
-                    .firstOrNull()
-
-                Box(modifier = Modifier
-                    .weight(1f)
-                    .heightIn(min = 160.dp)
-                    .shadow(8.dp, RoundedCornerShape(20.dp))
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(CardGradient)
-                    .clickable {
-                        if (hasCustomTeam) onNavigateToMatches()
-                        else onAddCustomTeam()
-                    }
+                TeamCard(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    label = stringResource(if (customTeam != null) R.string.home_own_schedule else R.string.home_own_team),
+                    icon = MatchlyIcons.Calendar,
+                    highlighted = false,
+                    onClick = if (customTeam != null) onNavigateToMatches else onAddCustomTeam
                 ) {
-                    Box(modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(GoldGradient))
-                    Column(
-                        modifier = Modifier
-                            .padding(16.dp)
-                            .fillMaxHeight(),
-                        verticalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(modifier = Modifier
-                                .size(32.dp)
-                                .clip(CircleShape)
-                                .background(Gold.copy(alpha = 0.15f)),
-                                contentAlignment = Alignment.Center) {
-                                Text(if (hasCustomTeam) "📅" else "➕", fontSize = 16.sp)
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(if (hasCustomTeam) "Własny terminarz" else "Własna drużyna",
-                                fontSize = 12.sp, color = TextGray, fontWeight = FontWeight.Medium)
-                        }
-                        Spacer(modifier = Modifier.height(12.dp))
-                        if (hasCustomTeam && customTeam != null) {
-                            Text(customTeam.name, fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold, color = TextWhite)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            if (nextMatch != null) {
-                                Text("${nextMatch.homeTeam} vs ${nextMatch.awayTeam}",
-                                    fontSize = 11.sp, color = TextLight,
-                                    maxLines = 1)
-                                Text("${nextMatch.date} • ${nextMatch.time}",
-                                    fontSize = 10.sp, color = TextGray)
-                            } else {
-                                Text("Brak zaplanowanych meczów",
-                                    fontSize = 11.sp, color = TextGray)
-                            }
-                        } else {
-                            Text("Własna drużyna", fontSize = 15.sp,
-                                fontWeight = FontWeight.Bold, color = TextWhite)
-                            Spacer(modifier = Modifier.height(4.dp))
-                            Text("Dowolna dyscyplina i terminarz w apce!",
-                                fontSize = 11.sp, color = TextGray)
-                        }
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Box(modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(SolidColor(Gold))
-                            .padding(vertical = 10.dp),
-                            contentAlignment = Alignment.Center) {
-                            Text(
-                                if (hasCustomTeam) "Uzupełnij" else "Dodaj",
-                                fontSize = 11.sp,
-                                color = NavyDark,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
+                    if (customTeam == null) {
+                        EmptyCardBody(
+                            message = stringResource(R.string.home_own_team_desc),
+                            action = stringResource(R.string.home_add),
+                            onAction = onAddCustomTeam
+                        )
+                    } else {
+                        TeamTitle(customTeam.name, customTeam.league)
+                        Spacer(Modifier.weight(1f))
+                        if (customNext != null) NextMatchBlock(customNext)
+                        else SmallNote(stringResource(R.string.home_no_matches))
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(28.dp))
         }
 
-        // Sekcja Jak dodać widget
+        // Szybkie akcje
         item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(modifier = Modifier
-                    .width(3.dp)
-                    .height(18.dp)
-                    .background(
-                        SolidColor(Gold),
-                        RoundedCornerShape(2.dp)
-                    ))
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Jak dodać widget?", fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold, color = Gold)
-            }
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Siatka 2x2 kroków
-            val steps = listOf(
-                Triple("📱", "Przytrzymaj", "ekran główny"),
-                Triple("▦", "Wybierz", "'Widgety'"),
-                Triple("🔍️", "Znajdź", "Matchly"),
-                Triple("👆", "Przeciągnij", "na ekran")
+            val actions = listOf(
+                Triple(MatchlyIcons.Event, R.string.home_action_add_match) {
+                    if (customTeam != null) onNavigateToMatches() else onAddCustomTeam()
+                },
+                Triple(MatchlyIcons.Add, R.string.home_action_add_team, onNavigateToTeams),
+                Triple(MatchlyIcons.Widgets, R.string.home_action_widgets) { showWidgetHowTo = true },
+                Triple(MatchlyIcons.Settings, R.string.home_action_settings, onNavigateToSettings),
             )
-
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                steps.chunked(2).forEach { rowItems ->
-                    Row(modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        rowItems.forEach { (icon, title, subtitle) ->
-                            Box(modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(NavyCard)
-                                .padding(14.dp)) {
-                                Row(verticalAlignment = Alignment.CenterVertically) {
-                                    Box(modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(CircleShape)
-                                        .background(Gold.copy(alpha = 0.12f)),
-                                        contentAlignment = Alignment.Center) {
-                                        Text(icon, fontSize = 18.sp, color = TextWhite)
-                                    }
-                                    Spacer(modifier = Modifier.width(10.dp))
-                                    Column {
-                                        Text(title, fontSize = 12.sp,
-                                            fontWeight = FontWeight.Bold, color = TextWhite)
-                                        Text(subtitle, fontSize = 10.sp, color = TextGray)
-                                    }
-                                }
-                            }
+            Column(verticalArrangement = Arrangement.spacedBy(MatchlySpacing.s)) {
+                actions.chunked(2).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(MatchlySpacing.s)) {
+                        row.forEach { (icon, label, action) ->
+                            QuickAction(icon, stringResource(label), action, Modifier.weight(1f))
                         }
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(28.dp))
         }
 
-        // Reklama
-        item {
-            val isPremium = MatchPreferences.isPremium(context)
-            if (!isPremium) {
+        // Reklama (tylko Free)
+        if (!MatchPreferences.isPremium(context)) {
+            item {
                 AndroidView(
                     modifier = Modifier
                         .fillMaxWidth()
                         .wrapContentHeight()
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(RoundedCornerShape(MatchlyRadius.m)),
                     factory = { ctx ->
                         com.google.android.gms.ads.AdView(ctx).apply {
                             setAdSize(com.google.android.gms.ads.AdSize.MEDIUM_RECTANGLE)
@@ -315,10 +225,153 @@ fun HomeScreen(
                         }
                     }
                 )
-                Spacer(modifier = Modifier.height(20.dp))
             }
         }
     }
 }
 
-// ── Teams Screen ──────────────────────────────────────────────
+// ── Elementy ekranu głównego ──────────────────────────────────
+
+@Composable
+private fun TeamCard(
+    modifier: Modifier,
+    label: String,
+    @DrawableRes icon: Int,
+    highlighted: Boolean,
+    onClick: () -> Unit,
+    content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit
+) {
+    MatchlyCard(modifier = modifier.heightIn(min = 196.dp), onClick = onClick, highlighted = highlighted) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MatchlyIcon(icon, contentDescription = null, tint = MatchlyColors.Gold, modifier = Modifier.size(16.dp))
+            Spacer(Modifier.width(MatchlySpacing.xxs + 2.dp))
+            Text(label.uppercase(), style = MaterialTheme.typography.labelSmall, color = MatchlyColors.TextSecondary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.height(MatchlySpacing.s))
+        Column(Modifier.weight(1f)) { content() }
+    }
+}
+
+@Composable
+private fun TeamTitle(name: String, subtitle: String) {
+    Text(name, style = MaterialTheme.typography.titleMedium, color = MatchlyColors.TextPrimary,
+        maxLines = 2, overflow = TextOverflow.Ellipsis)
+    if (subtitle.isNotBlank()) {
+        Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MatchlyColors.TextSecondary,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun NextMatchBlock(info: NextMatchInfo) {
+    Spacer(Modifier.height(MatchlySpacing.s))
+    Text(stringResource(R.string.home_next_match), style = MaterialTheme.typography.labelSmall, color = MatchlyColors.TextTertiary)
+    Text(
+        stringResource(R.string.home_vs, info.opponent),
+        style = MaterialTheme.typography.bodyMedium, color = MatchlyColors.TextPrimary,
+        maxLines = 1, overflow = TextOverflow.Ellipsis
+    )
+    Spacer(Modifier.height(MatchlySpacing.xxs))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        MatchlyIcon(MatchlyIcons.Event, contentDescription = null, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(MatchlySpacing.xxs))
+        Text(info.date, style = MaterialTheme.typography.bodySmall, color = MatchlyColors.TextSecondary, maxLines = 1)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        MatchlyIcon(MatchlyIcons.Schedule, contentDescription = null, tint = MatchlyColors.Gold, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(MatchlySpacing.xxs))
+        Text(info.time, style = MaterialTheme.typography.titleMedium, color = MatchlyColors.Gold)
+        Spacer(Modifier.width(MatchlySpacing.xs))
+        Text(
+            stringResource(if (info.isHome) R.string.home_home else R.string.home_away),
+            style = MaterialTheme.typography.labelSmall, color = MatchlyColors.TextTertiary
+        )
+    }
+}
+
+@Composable
+private fun androidx.compose.foundation.layout.ColumnScope.EmptyCardBody(message: String, action: String, onAction: () -> Unit) {
+    Text(message, style = MaterialTheme.typography.bodyMedium, color = MatchlyColors.TextSecondary)
+    Spacer(Modifier.weight(1f))
+    Spacer(Modifier.height(MatchlySpacing.s))
+    MatchlyPrimaryButton(action, onAction, modifier = Modifier.fillMaxWidth())
+}
+
+@Composable
+private fun SmallNote(text: String) {
+    Spacer(Modifier.height(MatchlySpacing.s))
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MatchlyColors.TextSecondary)
+}
+
+@Composable
+private fun QuickAction(@DrawableRes icon: Int, label: String, onClick: () -> Unit, modifier: Modifier) {
+    MatchlyCard(
+        modifier = modifier,
+        onClick = onClick,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+            horizontal = MatchlySpacing.s, vertical = MatchlySpacing.m
+        )
+    ) {
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            MatchlyIcon(icon, contentDescription = null, tint = MatchlyColors.Gold)
+            Spacer(Modifier.height(MatchlySpacing.xs))
+            Text(label, style = MaterialTheme.typography.titleSmall, color = MatchlyColors.TextPrimary, maxLines = 1,
+                overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+fun WidgetHowToDialog(onDismiss: () -> Unit) {
+    val steps = listOf(
+        MatchlyIcons.Home to R.string.widget_howto_step1,
+        MatchlyIcons.Widgets to R.string.widget_howto_step2,
+        MatchlyIcons.Search to R.string.widget_howto_step3,
+        MatchlyIcons.Check to R.string.widget_howto_step4,
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        containerColor = MatchlyColors.Surface,
+        title = { Text(stringResource(R.string.widget_howto_title), style = MaterialTheme.typography.titleLarge,
+            color = MatchlyColors.TextPrimary) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(MatchlySpacing.s)) {
+                steps.forEachIndexed { i, (icon, text) ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        MatchlyIconBadge(icon)
+                        Spacer(Modifier.width(MatchlySpacing.s))
+                        Text("${i + 1}. ${stringResource(text)}", style = MaterialTheme.typography.bodyMedium,
+                            color = MatchlyColors.TextPrimary)
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_close), color = MatchlyColors.Gold)
+            }
+        }
+    )
+}
+
+// ── Formatowanie dat ──────────────────────────────────────────
+
+private fun com.nextmatchwidget.app.model.Match.toInfo(team: Team, locale: Locale): NextMatchInfo {
+    val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+    val date = try { parser.parse(utcDate) } catch (e: Exception) { null }
+    val isHome = homeTeam.contains(team.name, ignoreCase = true) ||
+        team.name.contains(homeTeam, ignoreCase = true) ||
+        (team.shortName.isNotBlank() && homeTeam.contains(team.shortName, ignoreCase = true))
+    return NextMatchInfo(
+        opponent = if (isHome) awayTeam else homeTeam,
+        isHome = isHome,
+        date = date?.let { SimpleDateFormat("EEE, d MMM", locale).format(it) } ?: "",
+        time = date?.let { SimpleDateFormat("HH:mm", locale).format(it) } ?: ""
+    )
+}
+
+private fun formatLocalDate(isoDate: String, locale: Locale): String = try {
+    val d = SimpleDateFormat("yyyy-MM-dd", Locale.US).parse(isoDate)
+    if (d != null) SimpleDateFormat("EEE, d MMM", locale).format(d) else isoDate
+} catch (e: Exception) { isoDate }
