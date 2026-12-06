@@ -4,6 +4,15 @@ Wszystkie istotne zmiany w aplikacji Matchly. Wersje pośrednie redesignu pozost
 
 ## [Unreleased] — redesign Matchly 2.0 (branch `redesign/matchly-2.0`)
 
+### 1.4.0 (versionCode 7) — Etap 5: terminarz i formularz meczu
+- Zakładka „Mecze” przeprojektowana: karta drużyny z licznikiem i paskiem limitu, karty meczów z blokiem daty, godziną, typem (dom/wyjazd) i kanałem TV (Premium).
+- Pusty terminarz: stan „Brak meczów” z przyciskiem „Dodaj mecz”.
+- Nowy formularz meczu: przełącznik Dom/Wyjazd, podgląd „gospodarz vs gość”, pola wyboru daty i godziny, pickery w kolorach marki.
+- Poprawka: edycja meczu zachowuje rywala i typ meczu (w 1.0 formularz edycji startował pusty).
+- Poprawka: dotknięcie „+” po osiągnięciu limitu meczów pokazuje informację o limicie (w 1.0 nic się nie działo).
+- Design System: `MatchlyPickerField`, `MatchlySegmentedControl`; okna `MatchlyDialog` przewijają się na małych ekranach.
+- Teksty w PL i EN. Zapis meczów i limity bez zmian. Widgety bez zmian.
+
 ### 1.3.0 (versionCode 6) — Etap 4: Drużyny
 - Ekran „Drużyny” przeprojektowany: tytuł, nowa wyszukiwarka, sekcje z ikonami (Ulubiona, Moje drużyny, Popularne, Reprezentacje, kluby A–Z), listy w kartach, znak drużyny ze skrótem.
 - Karta obserwowanej drużyny z podpowiedzią „Przytrzymaj, aby zarządzać” (dostępna też dla czytników ekranu).
