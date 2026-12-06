@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -120,29 +121,29 @@ fun AppHeader(onMenuToggle: () -> Unit, subtitle: String = "Następny mecz w zas
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically) {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                // Logo aplikacji 2.0 (osobny plik — widgety nadal używają R.drawable.matchly_logo)
                 Image(
-                    painter = painterResource(id = R.drawable.matchly_logo),
+                    painter = painterResource(id = R.drawable.matchly_logo_app),
                     contentDescription = "Matchly logo",
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                    modifier = Modifier.size(56.dp)
                 )
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
-                    Text("Matchly", fontSize = 28.sp, fontWeight = FontWeight.Bold,
-                        color = Gold)
+                    Text("Matchly", fontSize = 28.sp, fontWeight = FontWeight.ExtraBold,
+                        color = TextWhite, letterSpacing = (-0.5).sp)
                     Row(verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(subtitle, fontSize = 11.sp, color = TextGray, letterSpacing = 0.5.sp)
                         val isPremium = MatchPreferences.isPremium(LocalContext.current)
-                        Box(modifier = Modifier
-                            .clip(RoundedCornerShape(4.dp))
-                            .background(if (isPremium) GoldDark else NavyBorder)
-                            .padding(horizontal = 6.dp, vertical = 2.dp)) {
-                            Text(if (isPremium) "👑 Premium" else "Free",
-                                fontSize = 9.sp,
-                                color = if (isPremium) NavyDark else TextGray,
-                                fontWeight = FontWeight.Bold)
+                        if (isPremium) {
+                            MatchlyPremiumBadge()
+                        } else {
+                            Box(modifier = Modifier
+                                .clip(RoundedCornerShape(4.dp))
+                                .background(NavyBorder)
+                                .padding(horizontal = 6.dp, vertical = 2.dp)) {
+                                Text("Free", fontSize = 9.sp, color = TextGray, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
@@ -177,7 +178,7 @@ fun SectionHeader(icon: String, title: String) {
             .width(3.dp)
             .height(18.dp)
             .background(
-                Brush.verticalGradient(listOf(Gold, GoldDark)),
+                SolidColor(Gold),
                 RoundedCornerShape(2.dp)
             ))
         Spacer(modifier = Modifier.width(8.dp))
