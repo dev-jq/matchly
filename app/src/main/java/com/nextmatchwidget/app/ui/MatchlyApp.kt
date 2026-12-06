@@ -112,7 +112,6 @@ fun MatchlyApp() {
         )
     }
     var customTeams by remember { mutableStateOf(loadCustomTeams(context)) }
-    var showMenu by remember { mutableStateOf(false) }
     var showAddCustomFromHome by remember { mutableStateOf(false) }
     val billingManager = remember {
         BillingManager(context).also { it.init() }
@@ -126,19 +125,40 @@ fun MatchlyApp() {
         onDispose { billingManager.destroy() }
     }
 
-    BackHandler(enabled = currentScreen != "home") {
-        currentScreen = "home"
+    val moreScreens = setOf("settings", "premium", "about", "privacy", "designsystem")
+    val selectedTab = when (currentScreen) {
+        "teams" -> MatchlyTab.TEAMS
+        "matches" -> MatchlyTab.MATCHES
+        "home" -> MatchlyTab.START
+        else -> MatchlyTab.MORE
     }
 
+    // Wstecz: podstrona „Więcej” → lista „Więcej”, pozostałe zakładki → Start
+    BackHandler(enabled = currentScreen != "home") {
+        currentScreen = if (currentScreen in moreScreens) "more" else "home"
+    }
+
+    Scaffold(
+        containerColor = MatchlyColors.Background,
+        contentWindowInsets = WindowInsets.statusBars,
+        bottomBar = {
+            MatchlyBottomBar(selected = selectedTab) { tab ->
+                currentScreen = when (tab) {
+                    MatchlyTab.START -> "home"
+                    MatchlyTab.TEAMS -> "teams"
+                    MatchlyTab.MATCHES -> "matches"
+                    MatchlyTab.MORE -> "more"
+                }
+            }
+        }
+    ) { innerPadding ->
     Box(modifier = Modifier
         .fillMaxSize()
-        .background(BgGradient)
-        .windowInsetsPadding(WindowInsets.statusBars)) {
+        .padding(innerPadding)) {
         when (currentScreen) {
             "home" -> HomeScreen(
                 favoriteTeam = favoriteTeam,
                 customTeams = customTeams,
-                onMenuToggle = { showMenu = !showMenu },
                 onNavigateToTeams = { currentScreen = "teams" },
                 onAddCustomTeam = {
                     if (customTeams.size < 1) {
@@ -146,13 +166,13 @@ fun MatchlyApp() {
                     }
                 },
                 onNavigateToMatches = { currentScreen = "matches" },
+                onNavigateToSettings = { currentScreen = "settings" },
                 onShowAd = showAd
-
             )
             "teams" -> TeamsScreen(
                 favoriteTeam = favoriteTeam,
                 customTeams = customTeams,
-                onMenuToggle = { showMenu = !showMenu },
+                onMenuToggle = {},
                 onNavigateToPremium = { currentScreen = "premium" },
                 onTeamSelected = { team ->
                     showAd()
@@ -198,22 +218,33 @@ fun MatchlyApp() {
                     if (updatedFav != null) favoriteTeam = updatedFav
                 },
             )
-            "matches" -> MatchesScreen(
-                customTeams = customTeams,
-                onMenuToggle = { showMenu = !showMenu },
-                onShowAd = showAd
+            "matches" -> if (customTeams.isEmpty()) {
+                MatchesEmptyScreen(onAddCustomTeam = { showAddCustomFromHome = true })
+            } else {
+                MatchesScreen(
+                    customTeams = customTeams,
+                    onMenuToggle = {},
+                    onShowAd = showAd
+                )
+            }
+            "more" -> MoreScreen(
+                onOpenSettings = { currentScreen = "settings" },
+                onOpenPremium = { currentScreen = "premium" },
+                onOpenAbout = { currentScreen = "about" },
+                onOpenPrivacy = { currentScreen = "privacy" },
+                onOpenDesignSystem = { currentScreen = "designsystem" },
             )
-            "settings" -> SettingsScreen(onMenuToggle = { showMenu = !showMenu })
+            "settings" -> SettingsScreen(onMenuToggle = {})
             "premium" -> PremiumScreen(
-               onMenuToggle = { showMenu = !showMenu },
+               onMenuToggle = {},
                //onPurchase = {
                    //val activity = context as? Activity
                    //activity?.let { billingManager.purchasePremium(it) }
                //}
            )
-            "about" -> AboutScreen(onMenuToggle = { showMenu = !showMenu })
-            "privacy" -> PrivacyScreen(onMenuToggle = { showMenu = !showMenu })
-            "designsystem" -> DesignSystemScreen(onBack = { currentScreen = "home" })
+            "about" -> AboutScreen(onMenuToggle = {})
+            "privacy" -> PrivacyScreen(onMenuToggle = {})
+            "designsystem" -> DesignSystemScreen(onBack = { currentScreen = "more" })
         }
 
         // Dialog dodawania własnej drużyny z HomeScreen
@@ -235,70 +266,7 @@ fun MatchlyApp() {
                 }
             )
         }
-
-        // Menu
-        if (showMenu) {
-            Box(modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.6f))
-                .clickable { showMenu = false })
-            Column(
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .padding(top = 70.dp, end = 16.dp)
-                    .width(230.dp)
-                    .shadow(16.dp, RoundedCornerShape(16.dp))
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(NavyCard)
-                    .padding(8.dp)
-            ) {
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(GoldGradient))
-                Spacer(modifier = Modifier.height(8.dp))
-                MenuItemRow("🏠", "Strona główna") { showMenu = false; currentScreen = "home" }
-                GoldDivider()
-                MenuItemRow("⚙️", "Ustawienia") { showMenu = false; currentScreen = "settings" }
-                GoldDivider()
-                MenuItemRow(
-                    icon = "🤍",
-                    title = buildString {
-                        append("Wybór drużyny")
-                        favoriteTeam?.let { append("  ") }
-                    },
-                    badge = favoriteTeam?.shortName
-                ) { showMenu = false; currentScreen = "teams" }
-
-                // Terminarz tylko gdy są własne drużyny
-                if (customTeams.isNotEmpty()) {
-                    GoldDivider()
-                    MenuItemRow(
-                        icon = "📅",
-                        title = "Terminarz drużyny",
-                        badge = customTeams.firstOrNull()?.shortName
-                    ) { showMenu = false; currentScreen = "matches" }
-                }
-
-                if (!MatchPreferences.isPremium(context)) {
-                    GoldDivider()
-                    MenuItemRow("👑", "Premium") { showMenu = false; currentScreen = "premium" }
-                }
-                GoldDivider()
-                MenuItemRow("ℹ️", "O aplikacji") { showMenu = false; currentScreen = "about" }
-                GoldDivider()
-                MenuItemRow("🔒", "Polityka prywatności") { showMenu = false; currentScreen = "privacy" }
-                if (BuildConfig.DEBUG) {
-                    GoldDivider()
-                    MenuItemRow("🎨", "Design System (debug)") { showMenu = false; currentScreen = "designsystem" }
-                }
-                Spacer(modifier = Modifier.height(8.dp))
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(GoldGradient))
-            }
-        }
+    }
     }
 }
 
