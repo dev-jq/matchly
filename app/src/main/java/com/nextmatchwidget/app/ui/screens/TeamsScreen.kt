@@ -1,80 +1,67 @@
 package com.nextmatchwidget.app.ui.screens
 
-import android.content.Context
-import android.net.Uri
-import android.os.Bundle
-import androidx.activity.ComponentActivity
-import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.compose.setContent
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.Image
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.FloatingActionButton
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
-import androidx.compose.runtime.derivedStateOf
-import androidx.glance.appwidget.GlanceAppWidgetManager
-import androidx.lifecycle.lifecycleScope
-import coil.compose.rememberAsyncImagePainter
-import kotlinx.coroutines.launch
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
-import com.google.android.gms.ads.MobileAds
-import com.nextmatchwidget.app.BuildConfig
 import com.nextmatchwidget.app.R
-import com.nextmatchwidget.app.billing.BillingManager
-import com.nextmatchwidget.app.data.*
-import com.nextmatchwidget.app.data.MatchPreferences.AwayIcon
-import com.nextmatchwidget.app.repository.MatchRepository
+import com.nextmatchwidget.app.data.ALL_TEAMS
+import com.nextmatchwidget.app.data.MatchPreferences
+import com.nextmatchwidget.app.data.Team
+import com.nextmatchwidget.app.data.TeamType
 import com.nextmatchwidget.app.ui.components.*
-import com.nextmatchwidget.app.ui.theme.*
-import com.nextmatchwidget.app.widget.MatchWidget
-import com.nextmatchwidget.app.widget.MatchWidgetLarge
-import com.nextmatchwidget.app.widget.MatchWidgetSmall
+import com.nextmatchwidget.app.ui.theme.MatchlyColors
+import com.nextmatchwidget.app.ui.theme.MatchlyIcons
+import com.nextmatchwidget.app.ui.theme.MatchlyRadius
+import com.nextmatchwidget.app.ui.theme.MatchlySpacing
 
-// Wybór drużyny i dodawanie własnej drużyny.
+// Drużyny: wybór obserwowanej drużyny, wyszukiwarka, własne drużyny (Matchly 2.0).
+// Logika (limity, zastępowanie, długie przytrzymanie) bez zmian względem 1.0.
 
-@OptIn(ExperimentalFoundationApi::class)
+private val POPULAR_TEAM_IDS = listOf(760, 773, 762, 769, 81, 116, 86, 65, 5)
+
 @Composable
 fun TeamsScreen(
     favoriteTeam: Team?,
     customTeams: List<Team>,
-    onMenuToggle: () -> Unit,
+    onMenuToggle: () -> Unit = {},
     onNavigateToPremium: () -> Unit = {},
     onTeamSelected: (Team) -> Unit,
     onTeamRemoved: () -> Unit,
@@ -85,130 +72,93 @@ fun TeamsScreen(
     val isPremium = MatchPreferences.isPremium(context)
     var searchQuery by remember { mutableStateOf("") }
     var showPremiumDialog by remember { mutableStateOf(false) }
-    var showPremiumReplaceDialog by remember { mutableStateOf(false) }
     var pendingTeamToSelect by remember { mutableStateOf<Team?>(null) }
     var showRemoveDialog by remember { mutableStateOf(false) }
     var showAddCustomDialog by remember { mutableStateOf(false) }
     var editCustomTeam by remember { mutableStateOf<Team?>(null) }
-    var editCustomName by remember { mutableStateOf("") }
-    var editCustomShort by remember { mutableStateOf("") }
-    var showCustomActionDialog by remember { mutableStateOf<Team?>(null) }
+    var customActionTeam by remember { mutableStateOf<Team?>(null) }
 
     val filteredClubs = remember(searchQuery) {
         val clubs = ALL_TEAMS.filter { it.type == TeamType.CLUB }
         if (searchQuery.isEmpty()) clubs
         else clubs.filter {
             it.name.contains(searchQuery, ignoreCase = true) ||
-                    it.shortName.contains(searchQuery, ignoreCase = true) ||
-                    it.league.contains(searchQuery, ignoreCase = true)
+                it.shortName.contains(searchQuery, ignoreCase = true) ||
+                it.league.contains(searchQuery, ignoreCase = true)
         }
     }
     val filteredNational = remember(searchQuery) {
         val nat = ALL_TEAMS.filter { it.type == TeamType.NATIONAL }
         if (searchQuery.isEmpty()) nat
-        else nat.filter { it.name.contains(searchQuery, ignoreCase = true) ||
-                it.country.contains(searchQuery, ignoreCase = true) }
+        else nat.filter {
+            it.name.contains(searchQuery, ignoreCase = true) ||
+                it.country.contains(searchQuery, ignoreCase = true)
+        }
     }
     val filteredCustom = remember(searchQuery, customTeams) {
         if (searchQuery.isEmpty()) customTeams
         else customTeams.filter { it.name.contains(searchQuery, ignoreCase = true) }
     }
     val noResults = filteredClubs.isEmpty() && filteredNational.isEmpty() &&
-            filteredCustom.isEmpty() && searchQuery.isNotEmpty()
+        filteredCustom.isEmpty() && searchQuery.isNotEmpty()
 
-    // Dialogi
-    if (showPremiumDialog) PremiumDialog(
-        onDismiss = { showPremiumDialog = false },
-        onNavigateToPremium = {
-            showPremiumDialog = false
-            onNavigateToPremium()
+    // Wybór drużyny z listy — jak w 1.0: ta sama → nic, jest inna → pytanie o zamianę
+    val selectTeam: (Team) -> Unit = { team ->
+        when {
+            team.id == favoriteTeam?.id -> {}
+            favoriteTeam != null -> pendingTeamToSelect = team
+            else -> onTeamSelected(team)
         }
-    )
-
-    if (showRemoveDialog) {
-        AlertDialog(onDismissRequest = { showRemoveDialog = false },
-            containerColor = NavyCard,
-            title = { Text("Usuń z ulubionych", color = TextWhite, fontWeight = FontWeight.Bold) },
-            text = { Text("Czy chcesz usunąć ${favoriteTeam?.name}?", color = TextGray) },
-            confirmButton = {
-                Box(modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Color.Red.copy(alpha = 0.7f))
-                    .clickable { onTeamRemoved(); showRemoveDialog = false }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text("Usuń", color = TextWhite, fontSize = 13.sp)
-                }
-            },
-            dismissButton = {
-                Box(modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(NavyDark)
-                    .clickable { showRemoveDialog = false }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text("Anuluj", color = TextGray, fontSize = 13.sp)
-                }
-            })
+    }
+    val longPressCatalogTeam: (Team) -> Unit = { team ->
+        if (team.id == favoriteTeam?.id) showRemoveDialog = true
     }
 
-    if (editCustomTeam != null) {
-        val teamToEdit = editCustomTeam!!
-        Dialog(onDismissRequest = { editCustomTeam = null }) {
-            Box(modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .background(NavyCard)) {
-                Column(modifier = Modifier.padding(24.dp)) {
-                    Box(modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(GoldGradient))
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Edytuj drużynę", fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold, color = Gold)
-                    Spacer(modifier = Modifier.height(20.dp))
-                    CustomField("Nazwa", editCustomName, teamToEdit.name) {
-                        editCustomName = it
-                    }
-                    Spacer(modifier = Modifier.height(10.dp))
-                    CustomField("Skrót (3 litery)", editCustomShort, teamToEdit.shortName) {
-                        if (it.length <= 3) editCustomShort = it.uppercase()
-                    }
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Box(modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(NavyDark)
-                            .clickable { editCustomTeam = null }
-                            .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                            Text("Anuluj", color = TextGray, fontSize = 13.sp)
-                        }
-                        Box(modifier = Modifier
-                            .weight(1f)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(SolidColor(Gold))
-                            .clickable {
-                                if (editCustomName.isNotBlank()) {
-                                    val updated = customTeams.map {
-                                        if (it.id == teamToEdit.id)
-                                            it.copy(
-                                                name = editCustomName.trim(),
-                                                shortName = editCustomShort.trim()
-                                                    .ifBlank { it.shortName }
-                                            )
-                                        else it
-                                    }
-                                    onCustomTeamEdited(updated)
-                                    editCustomTeam = null
-                                }
-                            }
-                            .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                            Text("Zapisz", color = NavyDark, fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold)
-                        }
-                    }
+    // ── Dialogi ──────────────────────────────────────────────
+
+    if (showPremiumDialog) {
+        MatchlyDialog(
+            title = stringResource(R.string.team_form_add_title),
+            icon = MatchlyIcons.Info,
+            message = stringResource(R.string.teams_limit_msg),
+            onDismissRequest = { showPremiumDialog = false },
+            confirmText = stringResource(R.string.common_ok),
+            onConfirm = { showPremiumDialog = false }
+        )
+    }
+
+    if (showRemoveDialog) {
+        MatchlyDialog(
+            title = stringResource(R.string.teams_remove_title),
+            icon = MatchlyIcons.Delete,
+            message = stringResource(R.string.teams_remove_msg, favoriteTeam?.name ?: ""),
+            onDismissRequest = { showRemoveDialog = false },
+            dismissText = stringResource(R.string.common_cancel),
+            confirmText = stringResource(R.string.common_remove),
+            onConfirm = { onTeamRemoved(); showRemoveDialog = false },
+            destructive = true
+        )
+    }
+
+    editCustomTeam?.let { teamToEdit ->
+        TeamFormDialog(
+            title = stringResource(R.string.team_form_edit_title),
+            subtitle = null,
+            initialName = teamToEdit.name,
+            initialShort = teamToEdit.shortName,
+            initialLeague = null,
+            confirmText = stringResource(R.string.common_save),
+            onDismiss = { editCustomTeam = null },
+            onConfirm = { name, short, _ ->
+                val updated = customTeams.map {
+                    if (it.id == teamToEdit.id)
+                        it.copy(name = name.trim(), shortName = short.trim().ifBlank { it.shortName })
+                    else it
                 }
+                onCustomTeamEdited(updated)
+                editCustomTeam = null
             }
-        }
+        )
     }
 
     if (showAddCustomDialog) {
@@ -222,575 +172,383 @@ fun TeamsScreen(
             })
     }
 
-    // Dialog wyboru akcji:
-    if (showCustomActionDialog != null) {
-        val team = showCustomActionDialog!!
-        AlertDialog(
-            onDismissRequest = { showCustomActionDialog = null },
-            containerColor = NavyCard,
-            title = {
-                Text(team.name, color = Gold, fontWeight = FontWeight.Bold)
-            },
-            text = { Text("Wybierz akcję dla tej drużyny:", color = TextGray) },
-            confirmButton = {
-                // Edytuj
-                Box(modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(Gold.copy(alpha = 0.15f))
-                    .clickable {
-                        editCustomTeam = team
-                        editCustomName = team.name
-                        editCustomShort = team.shortName
-                        showCustomActionDialog = null
-                    }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text("✎ Edytuj", color = Gold, fontSize = 13.sp)
+    customActionTeam?.let { team ->
+        MatchlyDialog(
+            title = team.name,
+            message = stringResource(R.string.teams_custom_actions_msg),
+            onDismissRequest = { customActionTeam = null },
+            dismissText = stringResource(R.string.common_cancel),
+        ) {
+            MatchlyListItem(
+                title = stringResource(R.string.common_edit),
+                icon = MatchlyIcons.Edit,
+                onClick = {
+                    editCustomTeam = team
+                    customActionTeam = null
                 }
-            },
-            dismissButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    // Usuń z listy custom drużyn
-                    Box(modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.Red.copy(alpha = 0.2f))
-                        .clickable {
-                            // Usuń drużynę z listy customTeams
-                            val updatedTeams = customTeams.filter { it.id != team.id }
-                            onCustomTeamEdited(updatedTeams)
-                            // Jeśli to była ulubiona — usuń też z obserwowanych
-                            if (favoriteTeam?.id == team.id) {
-                                onTeamRemoved()
-                            }
-                            showCustomActionDialog = null
-                        }
-                        .padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Text("🗑 Usuń drużynę", color = Color.Red, fontSize = 13.sp)
-                    }
-                    // Anuluj
-                    Box(modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(NavyDark)
-                        .clickable { showCustomActionDialog = null }
-                        .padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Text("Anuluj", color = TextGray, fontSize = 13.sp)
-                    }
+            )
+            HorizontalDivider(color = MatchlyColors.Border)
+            MatchlyListItem(
+                title = stringResource(R.string.teams_delete_team),
+                leading = { MatchlyIconBadge(MatchlyIcons.Delete, tint = MatchlyColors.Error) },
+                onClick = {
+                    val updatedTeams = customTeams.filter { it.id != team.id }
+                    onCustomTeamEdited(updatedTeams)
+                    if (favoriteTeam?.id == team.id) onTeamRemoved()
+                    customActionTeam = null
                 }
-            }
-        )
+            )
+        }
     }
 
-    if (showPremiumReplaceDialog && pendingTeamToSelect != null) {
-        val context = LocalContext.current
-        val isPremium = MatchPreferences.isPremium(context)
-        val pending = pendingTeamToSelect!!
-        AlertDialog(
-            onDismissRequest = { showPremiumReplaceDialog = false; pendingTeamToSelect = null },
-            containerColor = NavyCard,
-            title = { Text("Zacznij obserwować", color = TextWhite, fontWeight = FontWeight.Bold) },
-            text = {
-                Column {
-                    Text("Zastąpić ${favoriteTeam?.name} na ${pending.name}?", color = TextGray)
-                }
-            },
-            confirmButton = {
-                Box(modifier = Modifier
-                    .clip(RoundedCornerShape(8.dp))
-                    .background(SolidColor(Gold))
-                    .clickable {
-                        onTeamRemoved()
-                        onTeamSelected(pending)
-                        showPremiumReplaceDialog = false
-                        pendingTeamToSelect = null
-                    }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text("Zmień", color = NavyDark, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if(!isPremium) {
-                        Box(modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Gold.copy(alpha = 0.15f))
-                            .clickable {
-                                showPremiumReplaceDialog = false; pendingTeamToSelect =
-                                null; onNavigateToPremium()
-                            }
-                            .padding(horizontal = 12.dp, vertical = 8.dp)) {
-                            Text("👑 Premium", color = Gold, fontSize = 13.sp)
-                        }
-                    }
-                    Box(modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(NavyDark)
-                        .clickable { showPremiumReplaceDialog = false; pendingTeamToSelect = null }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        Text("Anuluj", color = TextGray, fontSize = 13.sp)
-                    }
-                }
+    pendingTeamToSelect?.let { pending ->
+        MatchlyDialog(
+            title = stringResource(R.string.teams_replace_title),
+            icon = MatchlyIcons.FavoriteFilled,
+            message = stringResource(R.string.teams_replace_msg, favoriteTeam?.name ?: "", pending.name),
+            onDismissRequest = { pendingTeamToSelect = null },
+            dismissText = stringResource(R.string.common_cancel),
+            confirmText = stringResource(R.string.teams_replace_confirm),
+            onConfirm = {
+                onTeamRemoved()
+                onTeamSelected(pending)
+                pendingTeamToSelect = null
             }
-        )
+        ) {
+            if (!isPremium) {
+                MatchlyListItem(
+                    title = stringResource(R.string.more_premium),
+                    subtitle = stringResource(R.string.more_premium_sub),
+                    icon = MatchlyIcons.Premium,
+                    trailing = { MatchlyIcon(MatchlyIcons.ChevronRight, contentDescription = null) },
+                    onClick = { pendingTeamToSelect = null; onNavigateToPremium() }
+                )
+            }
+        }
     }
+
+    // ── Lista ────────────────────────────────────────────────
 
     Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 20.dp)) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(
+                start = MatchlySpacing.screenHorizontal, end = MatchlySpacing.screenHorizontal,
+                top = MatchlySpacing.xs, bottom = 96.dp
+            )
+        ) {
+            item { MatchlyScreenTitle(stringResource(R.string.teams_title)) }
+
             item {
-                Spacer(modifier = Modifier.height(20.dp))
-                AppHeader(onMenuToggle = onMenuToggle)
-                Spacer(modifier = Modifier.height(20.dp))
+                MatchlySearchField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
+                    placeholder = stringResource(R.string.teams_search_hint),
+                    clearDescription = stringResource(R.string.common_clear)
+                )
+                Spacer(Modifier.height(MatchlySpacing.l))
             }
 
-            // Wyszukiwarka
+            // Ulubiona
             item {
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(NavyCard)
-                    .padding(1.dp)) {
-                    OutlinedTextField(
-                        value = searchQuery,
-                        onValueChange = { searchQuery = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("Wyszukaj drużynę...", color = TextGray,
-                            fontSize = 14.sp) },
-                        leadingIcon = {
-                            Text("🔍", fontSize = 18.sp,
-                                modifier = Modifier.padding(start = 4.dp))
-                        },
-                        trailingIcon = {
-                            if (searchQuery.isNotEmpty()) {
-                                Text("✕", fontSize = 14.sp, color = TextGray,
-                                    modifier = Modifier
-                                        .clickable { searchQuery = "" }
-                                        .padding(end = 4.dp))
-                            }
-                        },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Gold,
-                            unfocusedBorderColor = Color.Transparent,
-                            focusedTextColor = TextWhite,
-                            unfocusedTextColor = TextWhite,
-                            cursorColor = Gold,
-                            focusedContainerColor = NavyCard,
-                            unfocusedContainerColor = NavyCard
-                        ),
-                        shape = RoundedCornerShape(16.dp), singleLine = true)
-                }
-                Spacer(modifier = Modifier.height(20.dp))
-            }
-
-            // ULUBIONE
-            item { SectionHeader("💖", "Ulubiona do obserwowania") }
-            item {
+                MatchlySectionTitle(stringResource(R.string.teams_section_favorite), icon = MatchlyIcons.FavoriteFilled)
                 if (favoriteTeam != null) {
-                    val displayName = MatchPreferences.getCustomDisplayName(
-                        context, favoriteTeam.id) ?: favoriteTeam.name
-                    PremiumTeamCard(
+                    val displayName = MatchPreferences.getCustomDisplayName(context, favoriteTeam.id) ?: favoriteTeam.name
+                    FavoriteTeamCard(
                         team = favoriteTeam.copy(name = displayName),
-                        isFavorite = true,
-                        onClick = {},
                         onLongPress = {
-                            if (favoriteTeam?.type == TeamType.CUSTOM) {
-                                editCustomTeam = favoriteTeam
-                                editCustomName = favoriteTeam?.name ?: ""
-                                editCustomShort = favoriteTeam?.shortName ?: ""
-                            } else {
-                                showRemoveDialog = true
-                            }
+                            if (favoriteTeam.type == TeamType.CUSTOM) editCustomTeam = favoriteTeam
+                            else showRemoveDialog = true
                         }
                     )
                 } else {
-                    EmptySection("Wybierz drużynę z listy poniżej")
+                    SectionNote(stringResource(R.string.teams_favorite_empty))
                 }
-                Spacer(modifier = Modifier.height(20.dp))
+                Spacer(Modifier.height(MatchlySpacing.l))
             }
 
-            // MOJE drużyny
-            item { SectionHeader("📋", "Moja drużyna") }
+            // Moje drużyny
+            item { MatchlySectionTitle(stringResource(R.string.teams_section_mine), icon = MatchlyIcons.Teams) }
             if (filteredCustom.isEmpty()) {
-                item { EmptySection("Kliknij + aby dodać własną drużynę spoza listy") }
+                item { SectionNote(stringResource(R.string.teams_mine_empty)) }
             } else {
-                items(filteredCustom) { team ->
-                    val displayName = MatchPreferences.getCustomDisplayName(
-                        context, team.id) ?: team.name
-                    TeamListItem(
-                        team = team.copy(name = displayName),
-                        isFavorite = team.id == favoriteTeam?.id,
-                        onClick = {
-                            when {
-                                team.id == favoriteTeam?.id -> {}
-                                favoriteTeam != null -> { pendingTeamToSelect = team; showPremiumReplaceDialog = true }
-                                else -> onTeamSelected(team)
-                            }
-                        },
-                        onLongPress = {
-                            if (team.type == TeamType.CUSTOM) {
-                                showCustomActionDialog = team
-                            } else {
-                                if (team.id == favoriteTeam?.id) showRemoveDialog = true
-                            }
-                        }
-                    )
-                }
+                teamRows(filteredCustom, favoriteTeam, displayName = { MatchPreferences.getCustomDisplayName(context, it.id) },
+                    onClick = selectTeam,
+                    onLongPress = { team ->
+                        if (team.type == TeamType.CUSTOM) customActionTeam = team
+                        else if (team.id == favoriteTeam?.id) showRemoveDialog = true
+                    })
             }
-            item { Spacer(modifier = Modifier.height(20.dp)) }
+            item { Spacer(Modifier.height(MatchlySpacing.l)) }
 
-            // POPULARNE
             if (searchQuery.isEmpty()) {
-                item { SectionHeader("🔥", "Popularne") }
-                val popularIds = listOf(760, 773, 762, 769, 81, 116, 86, 65, 5)
-                val popularTeams = popularIds.mapNotNull { id -> ALL_TEAMS.find { it.id == id } }
-                items(popularTeams) { team ->
-                    TeamListItem(
-                        team = team,
-                        isFavorite = team.id == favoriteTeam?.id,
-                        onClick = {
-                            when {
-                                team.id == favoriteTeam?.id -> {}
-                                favoriteTeam != null -> { pendingTeamToSelect = team; showPremiumReplaceDialog = true }
-                                else -> onTeamSelected(team)
-                            }
-                        },
-                        onLongPress = { if (team.id == favoriteTeam?.id) showRemoveDialog = true }
-                    )
-                }
-                item { Spacer(modifier = Modifier.height(20.dp)) }
+                // Popularne
+                item { MatchlySectionTitle(stringResource(R.string.teams_section_popular), icon = MatchlyIcons.Star) }
+                val popular = POPULAR_TEAM_IDS.mapNotNull { id -> ALL_TEAMS.find { it.id == id } }
+                teamRows(popular, favoriteTeam, onClick = selectTeam, onLongPress = longPressCatalogTeam)
+                item { Spacer(Modifier.height(MatchlySpacing.l)) }
 
-                // REPREZENTACJE
-                item { SectionHeader("🌍", "Reprezentacje") }
-                items(filteredNational) { team ->
-                    TeamListItem(
-                        team = team,
-                        isFavorite = team.id == favoriteTeam?.id,
-                        onClick = {
-                            when {
-                                team.id == favoriteTeam?.id -> {}
-                                favoriteTeam != null -> { pendingTeamToSelect = team; showPremiumReplaceDialog = true }
-                                else -> onTeamSelected(team)
-                            }
-                        },
-                        onLongPress = { if (team.id == favoriteTeam?.id) showRemoveDialog = true }
-                    )
-                }
-                item { Spacer(modifier = Modifier.height(20.dp)) }
+                // Reprezentacje
+                item { MatchlySectionTitle(stringResource(R.string.teams_section_national), icon = MatchlyIcons.Language) }
+                teamRows(filteredNational, favoriteTeam, onClick = selectTeam, onLongPress = longPressCatalogTeam)
+                item { Spacer(Modifier.height(MatchlySpacing.l)) }
             }
 
-            // Wyniki wyszukiwania
             if (noResults) {
                 item {
-                    Column(modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(32.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("🔍", fontSize = 48.sp)
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text("Nie znaleziono", fontSize = 18.sp,
-                            color = TextWhite, fontWeight = FontWeight.Bold)
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text("Matchly umożliwia dodanie dowolnej drużyny, z dowolnej dyscypliny. Kliknij przycisk +",
-                            fontSize = 13.sp, color = TextGray, textAlign = TextAlign.Center)
-                    }
+                    MatchlyEmptyState(
+                        icon = MatchlyIcons.Search,
+                        title = stringResource(R.string.teams_no_results_title),
+                        message = stringResource(R.string.teams_no_results_msg)
+                    )
                 }
             } else {
-                // Reprezentacje w wynikach wyszukiwania
                 if (searchQuery.isNotEmpty() && filteredNational.isNotEmpty()) {
-                    item { SectionHeader("🌍", "Reprezentacje") }
-                    items(filteredNational) { team ->
-                        TeamListItem(
-                            team = team,
-                            isFavorite = team.id == favoriteTeam?.id,
-                            onClick = {
-                                when {
-                                    team.id == favoriteTeam?.id -> {}
-                                    favoriteTeam != null -> { pendingTeamToSelect = team; showPremiumReplaceDialog = true }
-                                    else -> onTeamSelected(team)
-                                }
-                            },
-                            onLongPress = { if (team.id == favoriteTeam?.id) showRemoveDialog = true }
-                        )
+                    item { MatchlySectionTitle(stringResource(R.string.teams_section_national), icon = MatchlyIcons.Language) }
+                    teamRows(filteredNational, favoriteTeam, onClick = selectTeam, onLongPress = longPressCatalogTeam)
+                    item { Spacer(Modifier.height(MatchlySpacing.l)) }
+                }
+
+                // Kluby alfabetycznie
+                filteredClubs.groupBy { it.name.first().uppercaseChar() }.toSortedMap().forEach { (letter, teams) ->
+                    item {
+                        Text(letter.toString(), style = MaterialTheme.typography.labelLarge, color = MatchlyColors.Gold,
+                            modifier = Modifier.padding(top = MatchlySpacing.s, bottom = MatchlySpacing.xxs, start = MatchlySpacing.xxs))
                     }
-                    item { Spacer(modifier = Modifier.height(20.dp)) }
-                }
-
-                // Lista alfabetyczna
-                if (filteredClubs.isNotEmpty()) {
-                    filteredClubs.groupBy { it.name.first().uppercaseChar() }
-                        .toSortedMap().forEach { (letter, teams) ->
-                            item {
-                                Row(modifier = Modifier.padding(vertical = 8.dp),
-                                    verticalAlignment = Alignment.CenterVertically) {
-                                    Text(letter.toString(), fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold, color = Gold)
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Box(modifier = Modifier
-                                        .weight(1f)
-                                        .height(1.dp)
-                                        .background(GoldGradientLeft))
-                                }
-                            }
-                            items(teams) { team ->
-                                val displayName = MatchPreferences.getCustomDisplayName(
-                                    context, team.id) ?: team.name
-                                TeamListItem(
-                                    team = team.copy(name = displayName),
-                                    isFavorite = team.id == favoriteTeam?.id,
-                                    onClick = {
-                                        when {
-                                            team.id == favoriteTeam?.id -> {}
-                                            favoriteTeam != null -> { pendingTeamToSelect = team; showPremiumReplaceDialog = true }
-                                            else -> onTeamSelected(team)
-                                        }
-                                    },
-                                    onLongPress = { if (team.id == favoriteTeam?.id) showRemoveDialog = true }
-                                )
-                            }
-                        }
+                    teamRows(teams, favoriteTeam, displayName = { MatchPreferences.getCustomDisplayName(context, it.id) },
+                        onClick = selectTeam, onLongPress = longPressCatalogTeam)
                 }
             }
-
-            item { Spacer(modifier = Modifier.height(100.dp)) }
         }
 
-        // FAB
-        Box(modifier = Modifier
-            .align(Alignment.BottomEnd)
-            .padding(24.dp)
-            .shadow(12.dp, CircleShape)
-            .size(60.dp)
-            .clip(CircleShape)
-            .background(SolidColor(Gold))
-            .clickable { showAddCustomDialog = true },
-            contentAlignment = Alignment.Center) {
-            Text("+", fontSize = 28.sp, color = NavyDark, fontWeight = FontWeight.Bold)
+        FloatingActionButton(
+            onClick = { showAddCustomDialog = true },
+            containerColor = MatchlyColors.Gold,
+            contentColor = MatchlyColors.OnGold,
+            shape = CircleShape,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(MatchlySpacing.l)
+        ) {
+            Icon(painterResource(MatchlyIcons.Add), contentDescription = stringResource(R.string.teams_add_custom_fab))
+        }
+    }
+}
+
+// ── Elementy listy ────────────────────────────────────────────
+
+/** Wiersze drużyn zgrupowane w jednej karcie (każdy wiersz to osobny element LazyColumn). */
+private fun LazyListScope.teamRows(
+    teams: List<Team>,
+    favoriteTeam: Team?,
+    displayName: (Team) -> String? = { null },
+    onClick: (Team) -> Unit,
+    onLongPress: (Team) -> Unit,
+) {
+    items(teams.size, key = null) { index ->
+        val team = teams[index]
+        val shape = when {
+            teams.size == 1 -> RoundedCornerShape(MatchlyRadius.l)
+            index == 0 -> RoundedCornerShape(topStart = MatchlyRadius.l, topEnd = MatchlyRadius.l)
+            index == teams.lastIndex -> RoundedCornerShape(bottomStart = MatchlyRadius.l, bottomEnd = MatchlyRadius.l)
+            else -> RoundedCornerShape(0.dp)
+        }
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .clip(shape)
+                .background(MatchlyColors.Surface)
+        ) {
+            TeamRow(
+                team = team.copy(name = displayName(team) ?: team.name),
+                isFavorite = team.id == favoriteTeam?.id,
+                onClick = { onClick(team) },
+                onLongPress = { onLongPress(team) }
+            )
+            if (index != teams.lastIndex) {
+                HorizontalDivider(color = MatchlyColors.Border, modifier = Modifier.padding(start = 68.dp))
+            }
         }
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun PremiumTeamCard(
-    team: Team,
-    isFavorite: Boolean,
-    onClick: () -> Unit,
-    onLongPress: () -> Unit
-) {
-    Box(modifier = Modifier
-        .fillMaxWidth()
-        .shadow(8.dp, RoundedCornerShape(20.dp))
-        .clip(RoundedCornerShape(20.dp))
-        .background(CardGradient)
-        .combinedClickable(onClick = onClick, onLongClick = onLongPress)
-    ) {
-        Box(modifier = Modifier
+private fun TeamRow(team: Team, isFavorite: Boolean, onClick: () -> Unit, onLongPress: () -> Unit) {
+    Row(
+        modifier = Modifier
             .fillMaxWidth()
-            .height(1.dp)
-            .background(GoldGradient))
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(modifier = Modifier
-                .size(52.dp)
-                .clip(CircleShape)
-                .background(Brush.radialGradient(listOf(Gold.copy(alpha = 0.3f), NavyDark))),
-                contentAlignment = Alignment.Center) {
-                Text(team.shortName.take(3), fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold, color = Gold)
-            }
-            Spacer(modifier = Modifier.width(14.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(team.name, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = Gold)
-                Spacer(modifier = Modifier.height(2.dp))
-                Text("${team.country} ${team.league}", fontSize = 12.sp, color = TextGray)
-                Spacer(modifier = Modifier.height(6.dp))
-                Box(modifier = Modifier
-                    .height(1.dp)
-                    .fillMaxWidth(0.6f)
-                    .background(GoldGradientLeft))
-                Spacer(modifier = Modifier.height(6.dp))
-                Text(when (team.type) {
-                    TeamType.CLUB -> "⚽ Klub"
-                    TeamType.NATIONAL -> "🌍 Reprezentacja"
-                    TeamType.CUSTOM -> "📋 Własna drużyna"
-                }, fontSize = 11.sp, color = TextGray)
-            }
-            Image(
-                painter = painterResource(id = R.drawable.ic_favorite_border),
-                contentDescription = "ulubiona",
-                modifier = Modifier.size(24.dp),
-                colorFilter = androidx.compose.ui.graphics.ColorFilter
-                    .tint(Gold)
+            .heightIn(min = 60.dp)
+            .combinedClickable(
+                role = Role.Button,
+                onLongClickLabel = stringResource(R.string.teams_long_press_hint),
+                onClick = onClick,
+                onLongClick = onLongPress
             )
+            .padding(horizontal = MatchlySpacing.s, vertical = MatchlySpacing.xs),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TeamMonogram(team.shortName, highlighted = isFavorite)
+        Spacer(Modifier.width(MatchlySpacing.s))
+        Column(Modifier.weight(1f)) {
+            Text(team.name, style = MaterialTheme.typography.titleSmall,
+                color = if (isFavorite) MatchlyColors.Gold else MatchlyColors.TextPrimary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("${team.country} ${team.league}".trim(), style = MaterialTheme.typography.bodySmall,
+                color = MatchlyColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (isFavorite) {
+            MatchlyIcon(MatchlyIcons.FavoriteFilled, contentDescription = null, tint = MatchlyColors.Gold)
+        } else {
+            MatchlyIcon(MatchlyIcons.ChevronRight, contentDescription = null, tint = MatchlyColors.TextTertiary)
         }
     }
 }
-
-// ── Element listy drużyny ─────────────────────────────────────
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun TeamListItem(
-    team: Team,
-    isFavorite: Boolean,
-    onClick: () -> Unit,
-    onLongPress: () -> Unit = {}
-) {
-    Row(modifier = Modifier
-        .fillMaxWidth()
-        .combinedClickable(onClick = onClick, onLongClick = onLongPress)
-        .padding(vertical = 10.dp, horizontal = 4.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-
-        Box(modifier = Modifier
-            .size(44.dp)
-            .clip(CircleShape)
-            .background(
-                if (isFavorite)
-                    Brush.radialGradient(listOf(Gold.copy(alpha = 0.4f), NavyCard))
-                else SolidColor(NavyBorder)
-            ),
-            contentAlignment = Alignment.Center) {
-            Text(team.shortName.take(3).uppercase(), fontSize = 10.sp,
-                fontWeight = FontWeight.Bold, color = if (isFavorite) Gold else TextGray)
-        }
-
-        Spacer(modifier = Modifier.width(14.dp))
-
-        Column(modifier = Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(team.name, fontSize = 14.sp,
-                    fontWeight = if (isFavorite) FontWeight.Bold else FontWeight.Normal,
-                    color = if (isFavorite) Gold else TextWhite)
-            }
-            Spacer(modifier = Modifier.height(4.dp))
-            Text("${team.country}  ${team.league}", fontSize = 11.sp, color = TextGray)
-        }
-
-        if (isFavorite) {
-            Image(
-                painter = painterResource(id = R.drawable.ic_favorite_border),
-                contentDescription = "ulubiona",
-                modifier = Modifier.size(24.dp),
-                colorFilter = androidx.compose.ui.graphics.ColorFilter
-                    .tint(Gold)
+private fun FavoriteTeamCard(team: Team, onLongPress: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(MatchlyRadius.l))
+            .background(MatchlyColors.Surface)
+            .border(1.dp, MatchlyColors.Gold.copy(alpha = 0.6f), RoundedCornerShape(MatchlyRadius.l))
+            .combinedClickable(
+                onLongClickLabel = stringResource(R.string.teams_long_press_hint),
+                onClick = {},
+                onLongClick = onLongPress
+            )
+            .padding(MatchlySpacing.m),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TeamMonogram(team.shortName, highlighted = true, size = 52)
+        Spacer(Modifier.width(MatchlySpacing.m))
+        Column(Modifier.weight(1f)) {
+            Text(team.name, style = MaterialTheme.typography.titleMedium, color = MatchlyColors.TextPrimary,
+                maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text("${team.country} ${team.league}".trim(), style = MaterialTheme.typography.bodySmall,
+                color = MatchlyColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(MatchlySpacing.xxs))
+            Text(
+                stringResource(when (team.type) {
+                    TeamType.CLUB -> R.string.team_type_club
+                    TeamType.NATIONAL -> R.string.team_type_national
+                    TeamType.CUSTOM -> R.string.team_type_custom
+                }) + " · " + stringResource(R.string.teams_long_press_hint),
+                style = MaterialTheme.typography.labelSmall, color = MatchlyColors.TextTertiary
             )
         }
+        MatchlyIcon(MatchlyIcons.FavoriteFilled, contentDescription = null, tint = MatchlyColors.Gold)
     }
-    Box(modifier = Modifier
-        .fillMaxWidth()
-        .height(1.dp)
-        .background(NavyBorder.copy(alpha = 0.5f)))
 }
 
-// ── Dialog Premium ────────────────────────────────────────────
+/** Okrągły znak drużyny ze skrótem (zamiast herbu). */
+@Composable
+private fun TeamMonogram(shortName: String, highlighted: Boolean, size: Int = 44) {
+    Box(
+        modifier = Modifier
+            .size(size.dp)
+            .clip(CircleShape)
+            .background(if (highlighted) MatchlyColors.GoldSoft else MatchlyColors.SurfaceHigh)
+            .border(1.dp, if (highlighted) MatchlyColors.Gold.copy(alpha = 0.5f) else MatchlyColors.Border, CircleShape),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(shortName.take(3).uppercase(), style = MaterialTheme.typography.labelMedium,
+            color = if (highlighted) MatchlyColors.Gold else MatchlyColors.TextSecondary)
+    }
+}
 
 @Composable
-fun PremiumDialog(
+private fun SectionNote(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MatchlyColors.TextSecondary,
+        modifier = Modifier.padding(vertical = MatchlySpacing.xs, horizontal = MatchlySpacing.xxs))
+}
+
+// ── Formularz drużyny ─────────────────────────────────────────
+
+@Composable
+private fun TeamFormDialog(
+    title: String,
+    subtitle: String?,
+    initialName: String,
+    initialShort: String,
+    initialLeague: String?,
+    confirmText: String,
     onDismiss: () -> Unit,
-    onNavigateToPremium: () -> Unit = {}
+    onConfirm: (name: String, short: String, league: String) -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Box(modifier = Modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(NavyCard)
-            .padding(2.dp)) {
-            Box(modifier = Modifier
-                .clip(RoundedCornerShape(22.dp))
-                .background(CardGradient)) {
-                Column(modifier = Modifier.padding(28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(GoldGradient))
-                    Spacer(modifier = Modifier.height(20.dp))
-                    Text("Obecnie aplikacja pozwala dodać tylko 1 własną drużynę.",
-                        fontSize = 13.sp, color = TextGray, textAlign = TextAlign.Center)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text("OK", fontSize = 13.sp, color = TextGray,
-                        modifier = Modifier.clickable { onDismiss() })
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Box(modifier = Modifier
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(GoldGradient))
-                }
+    var name by remember { mutableStateOf(initialName) }
+    var short by remember { mutableStateOf(initialShort) }
+    var league by remember { mutableStateOf(initialLeague ?: "") }
+    var nameError by remember { mutableStateOf(false) }
+
+    MatchlyDialog(
+        title = title,
+        icon = MatchlyIcons.Teams,
+        message = subtitle,
+        onDismissRequest = onDismiss,
+        dismissText = stringResource(R.string.common_cancel),
+        confirmText = confirmText,
+        onConfirm = {
+            if (name.isBlank()) nameError = true
+            else onConfirm(name, short, league)
+        }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(MatchlySpacing.s)) {
+            MatchlyTextField(
+                value = name,
+                onValueChange = { name = it; nameError = false },
+                label = stringResource(R.string.team_form_name),
+                placeholder = stringResource(R.string.team_form_name_hint),
+                required = true,
+                error = if (nameError) stringResource(R.string.team_form_name_error) else null
+            )
+            MatchlyTextField(
+                value = short,
+                onValueChange = { if (it.length <= 3) short = it.uppercase() },
+                label = stringResource(R.string.team_form_short),
+                placeholder = stringResource(R.string.team_form_short_hint)
+            )
+            if (initialLeague != null) {
+                MatchlyTextField(
+                    value = league,
+                    onValueChange = { league = it },
+                    label = stringResource(R.string.team_form_league),
+                    placeholder = stringResource(R.string.team_form_league_hint)
+                )
             }
         }
     }
 }
 
-// ── Formularz dodawania własnej drużyny ───────────────────────
-
+/** Formularz dodawania własnej drużyny (używany też z ekranu głównego i zakładki Mecze). */
 @Composable
+@Suppress("UNUSED_PARAMETER")
 fun AddCustomTeamDialog(
     hasExistingFavorite: Boolean,
     onDismiss: () -> Unit,
     onTeamAdded: (Team) -> Unit
 ) {
-    var teamName by remember { mutableStateOf("") }
-    var teamShortName by remember { mutableStateOf("") }
-    var leagueName by remember { mutableStateOf("") }
-    var nameError by remember { mutableStateOf(false) }
-
-    Dialog(onDismissRequest = onDismiss) {
-        Box(modifier = Modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(NavyCard)) {
-            Column(modifier = Modifier.padding(24.dp)) {
-                Box(modifier = Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(GoldGradient))
-                Spacer(modifier = Modifier.height(16.dp))
-                Text("Dodaj własną drużynę", fontSize = 20.sp,
-                    fontWeight = FontWeight.Bold, color = Gold)
-                Text("Dowolna dyscyplina, dowolna liga lub rozgrywki!",
-                    fontSize = 12.sp, color = TextGray)
-                Spacer(modifier = Modifier.height(20.dp))
-
-                // Pola formularza
-                CustomField("Nazwa drużyny *", teamName, "np. Legia Warszawa", nameError) {
-                    teamName = it; nameError = false }
-                if (nameError) Text("Nazwa jest wymagana", fontSize = 11.sp, color = Color.Red)
-                Spacer(modifier = Modifier.height(12.dp))
-                CustomField("Skrót (3 litery)", teamShortName, "np. LEG") {
-                    if (it.length <= 3) teamShortName = it.uppercase() }
-                Spacer(modifier = Modifier.height(12.dp))
-                CustomField("Liga / Rozgrywki", leagueName, "np. Ekstraklasa") { leagueName = it }
-                Spacer(modifier = Modifier.height(12.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Box(modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(NavyDark)
-                        .clickable { onDismiss() }
-                        .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                        Text("Anuluj", color = TextGray, fontSize = 13.sp)
-                    }
-                    Box(modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(SolidColor(Gold))
-                        .clickable {
-                            if (teamName.isBlank()) nameError = true
-                            else onTeamAdded(
-                                Team(
-                                    id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
-                                    name = teamName.trim(),
-                                    shortName = teamShortName.ifBlank {
-                                        teamName.take(3).uppercase()
-                                    },
-                                    league = leagueName.ifBlank { "Własna liga" },
-                                    country = "🏳️", type = TeamType.CUSTOM
-                                )
-                            )
-                        }
-                        .padding(vertical = 14.dp), contentAlignment = Alignment.Center) {
-                        Text("Dodaj", color = NavyDark, fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
+    val defaultLeague = stringResource(R.string.team_form_default_league)
+    TeamFormDialog(
+        title = stringResource(R.string.team_form_add_title),
+        subtitle = stringResource(R.string.team_form_add_sub),
+        initialName = "",
+        initialShort = "",
+        initialLeague = "",
+        confirmText = stringResource(R.string.team_form_add),
+        onDismiss = onDismiss,
+        onConfirm = { name, short, league ->
+            onTeamAdded(
+                Team(
+                    id = (System.currentTimeMillis() % Int.MAX_VALUE).toInt(),
+                    name = name.trim(),
+                    shortName = short.ifBlank { name.take(3).uppercase() },
+                    league = league.ifBlank { defaultLeague },
+                    country = "🏳️", type = TeamType.CUSTOM
+                )
+            )
         }
-    }
+    )
 }
