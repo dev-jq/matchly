@@ -3,10 +3,10 @@ package com.nextmatchwidget.app.repository
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import com.nextmatchwidget.app.TeamType
+import com.nextmatchwidget.app.data.TeamType
 import com.nextmatchwidget.app.api.FootballApiClient
-import com.nextmatchwidget.app.loadTeamId
-import com.nextmatchwidget.app.loadTeamType
+import com.nextmatchwidget.app.data.loadTeamId
+import com.nextmatchwidget.app.data.loadTeamType
 import com.nextmatchwidget.app.model.Match
 import com.nextmatchwidget.app.model.MatchStatus
 import java.text.SimpleDateFormat
@@ -38,7 +38,7 @@ class MatchRepository(private val context: Context) {
 
         // Dla reprezentacji — użyj prawdziwego ID z API jeśli mamy w cache
         if (teamType == TeamType.NATIONAL) {
-            val tla = com.nextmatchwidget.app.ALL_TEAMS
+            val tla = com.nextmatchwidget.app.data.ALL_TEAMS
                 .find { it.id == teamId }?.shortName
             if (tla != null) {
                 val realId = getWCTeamId(context, tla)
@@ -50,7 +50,7 @@ class MatchRepository(private val context: Context) {
 
         // Custom drużyna — pobierz z lokalnego terminarza
         if (teamType == TeamType.CUSTOM) {
-            val customMatches = com.nextmatchwidget.app.loadCustomMatches(context, teamId)
+            val customMatches = com.nextmatchwidget.app.data.loadCustomMatches(context, teamId)
             val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
                 .format(Date())
             val nextMatch = customMatches
