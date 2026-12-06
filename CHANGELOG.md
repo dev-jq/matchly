@@ -4,6 +4,14 @@ Wszystkie istotne zmiany w aplikacji Matchly. Wersje pośrednie redesignu pozost
 
 ## [Unreleased] — redesign Matchly 2.0 (branch `redesign/matchly-2.0`)
 
+### 1.3.0 (versionCode 6) — Etap 4: Drużyny
+- Ekran „Drużyny” przeprojektowany: tytuł, nowa wyszukiwarka, sekcje z ikonami (Ulubiona, Moje drużyny, Popularne, Reprezentacje, kluby A–Z), listy w kartach, znak drużyny ze skrótem.
+- Karta obserwowanej drużyny z podpowiedzią „Przytrzymaj, aby zarządzać” (dostępna też dla czytników ekranu).
+- Nowy formularz dodawania i edycji własnej drużyny (pola z etykietami, walidacja nazwy).
+- Nowe okna dialogowe (usuwanie, zamiana obserwowanej drużyny, akcje własnej drużyny, limit) — komponent `MatchlyDialog`.
+- Design System: `MatchlySearchField`, `MatchlyDialog`.
+- Teksty ekranu w PL i EN. Logika wyboru, limitów i zapisu bez zmian. Widgety bez zmian.
+
 ### 1.2.0 (versionCode 5) — Etap 3: nawigacja i ekran główny
 - Dolna nawigacja: Start, Drużyny, Mecze, Więcej — zastępuje menu hamburgerowe.
 - Zakładka „Więcej”: Ustawienia, Premium, O aplikacji, Polityka prywatności (+ podgląd Design Systemu w debug).
