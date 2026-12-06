@@ -1,4 +1,4 @@
-package com.nextmatchwidget.app
+package com.nextmatchwidget.app.billing
 
 import android.app.Activity
 import android.content.Context
@@ -8,6 +8,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.nextmatchwidget.app.BuildConfig
+import com.nextmatchwidget.app.data.MatchPreferences
 
 /**
  * Manages Google Play Billing for Matchly Premium.

@@ -12,8 +12,8 @@ android {
         applicationId = "com.matchly.nextMatchWidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = 11
+        versionName = "2.0.0"
 
         // AdMob IDs (test IDs — override w buildTypes)
         buildConfigField("String", "ADMOB_APP_ID",
@@ -28,8 +28,20 @@ android {
             "\"663a4e3dfc984989bb125c9b08ae888b\"")
     }
 
+    signingConfigs {
+        // Wspólny klucz debug (repo + CI) — kolejne APK z GitHub Actions
+        // instalują się jako aktualizacja, bez utraty danych testowych.
+        getByName("debug") {
+            storeFile = file("keystore/debug.keystore")
+            storePassword = "android"
+            keyAlias = "androiddebugkey"
+            keyPassword = "android"
+        }
+    }
+
     buildTypes {
         debug {
+            signingConfig = signingConfigs.getByName("debug")
             // Dev mode — premium włączone, reklamy testowe, osobne App ID
             buildConfigField("Boolean", "FORCE_PREMIUM", "true")
             buildConfigField("String", "ADMOB_BANNER_ID",
@@ -55,6 +67,17 @@ android {
                 "proguard-rules.pro"
             )
             isDebuggable = false
+        }
+    }
+
+    testOptions {
+        unitTests {
+            isIncludeAndroidResources = true
+            all {
+                // ./gradlew testDebugUnitTest -Pscreenshots=true  → zapis zrzutów do docs/screenshots
+                it.systemProperty("matchly.screenshots", project.findProperty("screenshots") ?: "false")
+                it.systemProperty("matchly.screenshotDir", rootProject.file("docs/screenshots").absolutePath)
+            }
         }
     }
 
@@ -112,6 +135,12 @@ dependencies {
 
     // Testy jednostkowe (wymagane przez ExampleUnitTest.kt)
     testImplementation("junit:junit:4.13.2")
+    // Zrzuty ekranu do README (Robolectric + Compose, tylko testy — nie trafia do APK)
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation("androidx.test:core:1.6.1")
+    testImplementation(platform("androidx.compose:compose-bom:2024.09.00"))
+    testImplementation("androidx.compose.ui:ui-test-junit4")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.6.1")
 }

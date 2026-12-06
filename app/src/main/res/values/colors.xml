@@ -7,4 +7,6 @@
     <color name="teal_700">#FF018786</color>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <!-- Design System Matchly (aplikacja) -->
+    <color name="matchly_background">#FF0B1020</color>
 </resources>
