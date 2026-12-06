@@ -4,6 +4,11 @@ Wszystkie istotne zmiany w aplikacji Matchly. Wersje pośrednie redesignu pozost
 
 ## [Unreleased] — redesign Matchly 2.0 (branch `redesign/matchly-2.0`)
 
+### 1.7.0 (versionCode 10) — Etap 8–9: onboarding i ikona aplikacji
+- Onboarding (2 strony): logo i korzyści, instrukcja dodania widgetu; „Pomiń” / „Dalej” / „Rozpocznij”. Pokazywany raz — nowym użytkownikom i raz po aktualizacji (nowy klucz `onboarding_v2_done`, istniejące ustawienia bez zmian).
+- Nowa ikona aplikacji (tarcza: piłka + M, bez napisu) — ikona adaptacyjna, okrągła, wersja monochromatyczna (ikony tematyczne Android 13+). Plik 512 px do Google Play: `docs/brand/play-store-icon-512.png`.
+- Widgety bez zmian.
+
 ### 1.6.0 (versionCode 9) — Etap 7: Premium, O aplikacji, Polityka prywatności
 - Ekran Premium: lista korzyści z ikonami, dyskretna karta, informacja o aktywnym Premium. Zakup nadal wyłączony (jak w 1.0).
 - O aplikacji: nowe logo, wersja, licencje (Manrope OFL 1.1, Material Symbols Apache 2.0, football-data.org).
