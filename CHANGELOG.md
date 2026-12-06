@@ -4,6 +4,16 @@ Wszystkie istotne zmiany w aplikacji Matchly. Wersje pośrednie redesignu pozost
 
 ## [Unreleased] — redesign Matchly 2.0 (branch `redesign/matchly-2.0`)
 
+### 1.1.0 (versionCode 4) — Etap 2: Design System
+- Design System aplikacji (`ui/theme/MatchlyTheme.kt`): paleta granat/złoto z briefu, typografia Manrope, odstępy, zaokrąglenia, rozmiary.
+- Motyw Material 3 nałożony na całą aplikację — font Manrope i nowe kolory na wszystkich ekranach.
+- Komponenty bazowe (`ui/components/MatchlyComponents.kt`): karta, przyciski, nagłówek sekcji, wiersz listy, przełącznik, pole formularza, oznaczenie Premium, stany pusty/ładowanie/błąd.
+- 34 ikony wektorowe (Material Symbols Rounded) przygotowane do zastąpienia emoji.
+- Ekrany: usunięte ciężkie gradienty (jednolite tła i przyciski), stonowane złoto, ciemne paski systemowe.
+- Nowe logo w nagłówku aplikacji (osobny plik `matchly_logo_app` — widgety nadal używają dotychczasowego logo).
+- Debug: ekran podglądu Design Systemu (menu → „Design System (debug)”).
+- Widgety bez zmian. Układ ekranów bez zmian (redesign ekranów od etapu 3).
+
 ### 1.0.2 (versionCode 3) — Etap 1: porządki w kodzie
 - Refaktor: `MainActivity.kt` (2953 linie) rozbity na pakiety `data/`, `ui/`, `ui/screens/`, `ui/components/`, `ui/theme/`, `billing/`.
 - Refaktor: pliki z kropkami w nazwach (`api.FootballApiService.kt` itd.) przeniesione do katalogów zgodnych z pakietami.
