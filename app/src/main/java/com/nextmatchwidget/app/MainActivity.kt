@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.lifecycle.lifecycleScope
 import com.nextmatchwidget.app.ui.MatchlyApp
+import com.nextmatchwidget.app.ui.theme.MatchlyTheme
 import kotlinx.coroutines.launch
 
 // ── Activity ──────────────────────────────────────────────────
@@ -22,7 +23,7 @@ class MainActivity : ComponentActivity() {
                 com.nextmatchwidget.app.repository.MatchRepository.fetchAndCacheWCTeams(this@MainActivity)
             } catch (e: Exception) { }
         }
-        setContent { MatchlyApp() }
+        setContent { MatchlyTheme { MatchlyApp() } }
     }
 
     override fun attachBaseContext(newBase: Context) {

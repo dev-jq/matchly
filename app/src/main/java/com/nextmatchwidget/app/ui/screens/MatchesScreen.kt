@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -216,7 +217,7 @@ fun MatchesScreen(
                                                 Color(0xFFFF5555)
                                             )
                                         )
-                                    else Brush.horizontalGradient(listOf(GoldDark, GoldLight))
+                                    else SolidColor(Gold)
                                 ))
                         }
                     }
@@ -283,8 +284,8 @@ fun MatchesScreen(
                 .size(60.dp)
                 .clip(CircleShape)
                 .background(
-                    if (atLimit) Brush.radialGradient(listOf(NavyBorder, NavyCard))
-                    else Brush.radialGradient(listOf(GoldLight, GoldDark))
+                    if (atLimit) SolidColor(NavyBorder)
+                    else SolidColor(Gold)
                 )
                 .clickable { if (atLimit) showLimitDialog = true else showAddDialog = true },
                 contentAlignment = Alignment.Center) {
@@ -447,7 +448,7 @@ fun AddMatchDialog(
                         Box(modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                            .background(SolidColor(Gold))
                             .clickable { showTimePicker = false }
                             .padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
                             Text("OK", color = NavyDark, fontWeight = FontWeight.Bold)
@@ -602,7 +603,7 @@ fun AddMatchDialog(
                     Box(modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                        .background(SolidColor(Gold))
                         .clickable {
                             rivalError = rival.isBlank()
                             if (!rivalError && selectedDate.isNotEmpty()) {

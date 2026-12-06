@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -117,7 +118,7 @@ fun PremiumFeatureCard() {
             Box(modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Brush.horizontalGradient(listOf(GoldDark, Gold, GoldLight)))
+                .background(SolidColor(Gold))
                 //.clickable { onPurchase() }
                 .padding(vertical = 16.dp),
                 contentAlignment = Alignment.Center) {

@@ -2,26 +2,32 @@ package com.nextmatchwidget.app.ui.theme
 
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 
-// Obecna paleta aplikacji (przed redesignem). Nie dotyczy widgetów — widgety mają własne kolory w widget/MatchWidget.kt.
-// ── Paleta kolorów ────────────────────────────────────────────
-val NavyDark = Color(0xFF060618)
-val NavyMid = Color(0xFF0D0D2B)
-val NavyLight = Color(0xFF141435)
-val NavyCard = Color(0xFF1A1A45)
-val NavyBorder = Color(0xFF252558)
-val Gold = Color(0xFFD4AF37)
-val GoldLight = Color(0xFFFFD700)
-val GoldDark = Color(0xFFA0822A)
-val GoldMuted = Color(0xFF8B6914)
-val TextWhite = Color(0xFFFFFFFF)
-val TextGray = Color(0xFF8888AA)
-val TextLight = Color(0xFFCCCCDD)
-val GoldGradient = Brush.horizontalGradient(listOf(
-    Color.Transparent, Gold.copy(alpha = 0.8f), Gold, Gold.copy(alpha = 0.8f), Color.Transparent
+// Nazwy kolorów sprzed redesignu, zmapowane na tokeny MatchlyColors.
+// Dzięki temu nieprzeprojektowane jeszcze ekrany od razu dostają nową paletę.
+// Ekrany przeprojektowane w kolejnych etapach używają bezpośrednio MatchlyColors —
+// te aliasy znikną, gdy ostatni ekran zostanie przeniesiony.
+// Nie dotyczy widgetów — widgety mają własne kolory w widget/MatchWidget.kt.
+val NavyDark = MatchlyColors.Background
+val NavyMid = MatchlyColors.BackgroundRaised
+val NavyLight = MatchlyColors.BackgroundRaised
+val NavyCard = MatchlyColors.Surface
+val NavyBorder = MatchlyColors.Border
+val Gold = MatchlyColors.Gold
+val GoldLight = MatchlyColors.Gold
+val GoldDark = MatchlyColors.GoldPressed
+val GoldMuted = Color(0xFF8C7340)
+val TextWhite = MatchlyColors.TextPrimary
+val TextGray = MatchlyColors.TextSecondary
+val TextLight = Color(0xFFC3C9D6)
+
+// Bez ciężkich gradientów: linie dzielące jako subtelny akcent, tła jednolite.
+val GoldGradient: Brush = Brush.horizontalGradient(listOf(
+    Color.Transparent, MatchlyColors.Gold.copy(alpha = 0.35f), Color.Transparent
 ))
-val GoldGradientLeft = Brush.horizontalGradient(listOf(
-    Gold, Gold.copy(alpha = 0.5f), Color.Transparent
+val GoldGradientLeft: Brush = Brush.horizontalGradient(listOf(
+    MatchlyColors.Gold.copy(alpha = 0.6f), Color.Transparent
 ))
-val CardGradient = Brush.verticalGradient(listOf(NavyCard, NavyLight))
-val BgGradient = Brush.verticalGradient(listOf(NavyDark, NavyMid, NavyLight))
+val CardGradient: Brush = SolidColor(MatchlyColors.Surface)
+val BgGradient: Brush = SolidColor(MatchlyColors.Background)

@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -145,7 +146,7 @@ fun HomeScreen(
                         Box(modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                            .background(SolidColor(Gold))
                             .padding(vertical = 8.dp),
                             contentAlignment = Alignment.Center) {
                             Text(if (favoriteTeam != null) "Zmień" else "Wybierz drużynę",
@@ -224,7 +225,7 @@ fun HomeScreen(
                         Box(modifier = Modifier
                             .fillMaxWidth()
                             .clip(RoundedCornerShape(10.dp))
-                            .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                            .background(SolidColor(Gold))
                             .padding(vertical = 10.dp),
                             contentAlignment = Alignment.Center) {
                             Text(
@@ -247,7 +248,7 @@ fun HomeScreen(
                     .width(3.dp)
                     .height(18.dp)
                     .background(
-                        Brush.verticalGradient(listOf(Gold, GoldDark)),
+                        SolidColor(Gold),
                         RoundedCornerShape(2.dp)
                     ))
                 Spacer(modifier = Modifier.width(8.dp))

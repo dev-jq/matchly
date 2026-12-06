@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -184,7 +185,7 @@ fun TeamsScreen(
                         Box(modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(12.dp))
-                            .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                            .background(SolidColor(Gold))
                             .clickable {
                                 if (editCustomName.isNotBlank()) {
                                     val updated = customTeams.map {
@@ -294,7 +295,7 @@ fun TeamsScreen(
             confirmButton = {
                 Box(modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                    .background(SolidColor(Gold))
                     .clickable {
                         onTeamRemoved()
                         onTeamSelected(pending)
@@ -559,7 +560,7 @@ fun TeamsScreen(
             .shadow(12.dp, CircleShape)
             .size(60.dp)
             .clip(CircleShape)
-            .background(Brush.radialGradient(listOf(GoldLight, GoldDark)))
+            .background(SolidColor(Gold))
             .clickable { showAddCustomDialog = true },
             contentAlignment = Alignment.Center) {
             Text("+", fontSize = 28.sp, color = NavyDark, fontWeight = FontWeight.Bold)
@@ -645,7 +646,7 @@ fun TeamListItem(
             .background(
                 if (isFavorite)
                     Brush.radialGradient(listOf(Gold.copy(alpha = 0.4f), NavyCard))
-                else Brush.radialGradient(listOf(NavyBorder, NavyCard))
+                else SolidColor(NavyBorder)
             ),
             contentAlignment = Alignment.Center) {
             Text(team.shortName.take(3).uppercase(), fontSize = 10.sp,
@@ -769,7 +770,7 @@ fun AddCustomTeamDialog(
                     Box(modifier = Modifier
                         .weight(1f)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                        .background(SolidColor(Gold))
                         .clickable {
                             if (teamName.isBlank()) nameError = true
                             else onTeamAdded(

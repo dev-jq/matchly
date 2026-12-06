@@ -30,6 +30,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -167,7 +168,7 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Box(modifier = Modifier
                             .clip(RoundedCornerShape(4.dp))
-                            .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                            .background(SolidColor(Gold))
                             .padding(horizontal = 6.dp, vertical = 2.dp)) {
                             Text("👑", fontSize = 9.sp, color = NavyDark)
                         }
@@ -270,8 +271,8 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
                                     .background(
                                         if (awayIconPref == icon && !locked)
-                                            Brush.horizontalGradient(listOf(GoldDark, Gold))
-                                        else Brush.horizontalGradient(listOf(NavyBorder, NavyBorder))
+                                            SolidColor(Gold)
+                                        else SolidColor(NavyBorder)
                                     )
                                     .clickable {
                                         if (!locked) {
@@ -358,7 +359,7 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                                 Box(modifier = Modifier
                                     .weight(1f)
                                     .clip(RoundedCornerShape(10.dp))
-                                    .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                                    .background(SolidColor(Gold))
                                     .clickable {
                                         val savedPath = MatchPreferences.saveCustomLogoFromUri(
                                             context, teamId, pendingLogoUri!!
@@ -399,7 +400,7 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                         }
                         Box(modifier = Modifier
                             .clip(RoundedCornerShape(6.dp))
-                            .background(Brush.horizontalGradient(listOf(GoldDark, Gold)))
+                            .background(SolidColor(Gold))
                             .padding(horizontal = 8.dp, vertical = 3.dp)) {
                             Text("👑 Premium", fontSize = 10.sp, color = NavyDark,
                                 fontWeight = FontWeight.Bold)
@@ -485,7 +486,7 @@ fun SettingsScreen(onMenuToggle: () -> Unit) {
                                     .clip(RoundedCornerShape(10.dp))
                                     .background(
                                         if (language == code)
-                                            Brush.horizontalGradient(listOf(GoldDark, Gold))
+                                            SolidColor(Gold)
                                         else Brush.horizontalGradient(
                                             listOf(
                                                 NavyBorder,
