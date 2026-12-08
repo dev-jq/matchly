@@ -2,6 +2,19 @@
 
 Wszystkie istotne zmiany w aplikacji Matchly.
 
+## 2.1.0 (versionCode 12) — 2026-12-08
+
+- Nowość: najbliższy mecz na ekranie blokady — opcja w Ustawieniach (sekcja „Ekran blokady”). Ciche, stałe powiadomienie: rywale, „dziś / jutro / data · godzina”, rozgrywki; podczas meczu „Na żywo” z wynikiem.
+- Odświeżanie w tle co 30 min (WorkManager) oraz po wyjściu z aplikacji; to samo źródło danych i cache co widgety.
+- Android 13+: prośba o zgodę na powiadomienia przy włączaniu opcji. Android 16+: prośba o „Live Update” (przypięta karta), jeśli producent ją wspiera.
+- Sekcja „Ekran blokady” na początku Ustawień (oddzielona od ustawień widgetu); pełne, nieucinane opisy.
+- Przełącznik „Ikona piłki na pasku stanu” (domyślnie włączony). Wyłączenie = powiadomienie ciche bez ikony; na części telefonów (np. Xiaomi) system ukrywa wtedy też mecz na blokadzie.
+- Więcej: nowa pozycja „Wesprzyj autora” (dobrowolna kawa przez buycoffee.to), kolejność: Polityka prywatności, Wesprzyj autora, O aplikacji (z numerem wersji).
+- Grafika w powiadomieniu: własna grafika z Ustawień (jak w widgecie Premium), a bez niej logo Matchly.
+- Skrót do ustawień powiadomień Matchly i podpowiedź dla telefonów Xiaomi (pokazywanie na blokadzie, Autostart).
+- Build: nowy wariant `personal` — R8 i usuwanie nieużywanych zasobów jak w release, Premium włączone, podpis debug (aktualizuje wersję debug). CI publikuje go jako artefakt `matchly-r8-<nr>`.
+- Widget: domyślna grafika (gdy nie wgrano własnej) zmieniona na nowe logo Matchly; podgląd widgetu 4×1 w wyborze widgetów z nowym logo. Układ, rozmiary i działanie widgetów bez zmian.
+
 ## 2.0.0 (versionCode 11) — Matchly 2.0 — 2026-12-06
 
 Nowa generacja interfejsu aplikacji. Widgety (wygląd, rozmiary, aktualizacje, Free/Premium) oraz dane i ustawienia użytkowników pozostają bez zmian.

@@ -1,8 +1,8 @@
-name: Android build (debug APK)
+name: Android build (debug + R8 APK)
 
 on:
   push:
-    branches: [ "main", "redesign/**" ]
+    branches: [ "main", "redesign/**", "feature/**" ]
   pull_request:
   workflow_dispatch:
 
@@ -33,6 +33,16 @@ jobs:
 
       - name: Build debug APK
         run: ./gradlew --no-daemon assembleDebug
+
+      - name: Build personal APK (R8)
+        run: ./gradlew --no-daemon assemblePersonal
+
+      - name: Upload personal APK (R8)
+        uses: actions/upload-artifact@v4
+        with:
+          name: matchly-r8-${{ github.run_number }}
+          path: app/build/outputs/apk/personal/*.apk
+          retention-days: 30
 
       - name: Upload APK
         uses: actions/upload-artifact@v4

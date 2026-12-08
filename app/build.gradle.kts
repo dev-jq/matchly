@@ -12,8 +12,8 @@ android {
         applicationId = "com.matchly.nextMatchWidget"
         minSdk = 26
         targetSdk = 35
-        versionCode = 11
-        versionName = "2.0.0"
+        versionCode = 12
+        versionName = "2.1.0"
 
         // AdMob IDs (test IDs — override w buildTypes)
         buildConfigField("String", "ADMOB_APP_ID",
@@ -67,6 +67,19 @@ android {
                 "proguard-rules.pro"
             )
             isDebuggable = false
+        }
+        // Do użytku własnego: release z R8 (mniejszy i szybszy APK), Premium włączone,
+        // podpisany kluczem debug i z tym samym App ID co debug — instaluje się jako aktualizacja.
+        create("personal") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            buildConfigField("Boolean", "FORCE_PREMIUM", "true")
+            buildConfigField("String", "ADMOB_BANNER_ID",
+                "\"ca-app-pub-3940256099942544/6300978111\"")
+            buildConfigField("String", "ADMOB_INTERSTITIAL_ID",
+                "\"ca-app-pub-3940256099942544/1033173712\"")
+            applicationIdSuffix = ".debug"
+            matchingFallbacks += listOf("release")
         }
     }
 

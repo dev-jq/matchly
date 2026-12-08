@@ -29,6 +29,7 @@ fun MoreScreen(
     onOpenPremium: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenPrivacy: () -> Unit,
+    onOpenSupport: () -> Unit = {},
 ) {
     val isPremium = MatchPreferences.isPremium(LocalContext.current)
     val chevron: @Composable () -> Unit = {
@@ -69,17 +70,26 @@ fun MoreScreen(
 
         MatchlyCard(modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(MatchlySpacing.xs)) {
             MatchlyListItem(
-                title = stringResource(R.string.more_about),
-                icon = MatchlyIcons.Info,
-                trailing = chevron,
-                onClick = onOpenAbout
-            )
-            divider()
-            MatchlyListItem(
                 title = stringResource(R.string.more_privacy),
                 icon = MatchlyIcons.Lock,
                 trailing = chevron,
                 onClick = onOpenPrivacy
+            )
+            divider()
+            MatchlyListItem(
+                title = stringResource(R.string.support_title),
+                subtitle = stringResource(R.string.support_subtitle),
+                icon = MatchlyIcons.Coffee,
+                trailing = chevron,
+                onClick = onOpenSupport
+            )
+            divider()
+            MatchlyListItem(
+                title = stringResource(R.string.more_about),
+                subtitle = stringResource(R.string.about_version, BuildConfig.VERSION_NAME),
+                icon = MatchlyIcons.Info,
+                trailing = chevron,
+                onClick = onOpenAbout
             )
         }
     }

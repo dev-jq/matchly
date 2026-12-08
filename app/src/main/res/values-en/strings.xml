@@ -210,4 +210,27 @@
     <string name="onb_skip">Skip</string>
     <string name="onb_widget_title">Add the Matchly widget</string>
     <string name="onb_widget_sub">See the next match right on your home screen.</string>
+    <string name="lockscreen_section">Lock screen</string>
+    <string name="lockscreen_toggle">Show on the lock screen</string>
+    <string name="lockscreen_toggle_sub">The next match as a persistent, silent notification with opponent, date and time.</string>
+    <string name="lockscreen_notif_settings">Notification settings</string>
+    <string name="lockscreen_hint">If the match does not appear on the lock screen: in Matchly notification settings allow showing on the lock screen with full content. On Xiaomi phones also enable Autostart.</string>
+    <string name="lockscreen_permission_denied">Without notification permission the match will not appear on the lock screen.</string>
+    <string name="lockscreen_channel_name">Next match (lock screen)</string>
+    <string name="lockscreen_channel_desc">Persistent notification with your team\'s next match</string>
+    <string name="lockscreen_today">today</string>
+    <string name="lockscreen_tomorrow">tomorrow</string>
+    <string name="lockscreen_live">Live</string>
+    <string name="lockscreen_finished">Full time</string>
+    <string name="lockscreen_postponed">Match postponed</string>
+    <string name="lockscreen_status_icon">Football icon in the status bar</string>
+    <string name="lockscreen_status_icon_sub">Show the icon at the top of the screen also after unlocking. Note: on some phones (e.g. Xiaomi) turning the icon off also hides the match from the lock screen.</string>
+    <string name="lockscreen_channel_name_silent">Next match (silent, no icon)</string>
+    <string name="support_title">Support the author</string>
+    <string name="support_subtitle">Optional: buy the author a coffee</string>
+    <string name="support_card_title">Support the author (optional)</string>
+    <string name="support_card_text">Matchly is free and needs no account. If you find it useful, you can voluntarily support its further development.</string>
+    <string name="support_button">Buy the author a coffee</string>
+    <string name="support_methods">BLIK · card · Google Pay · Apple Pay · bank transfer</string>
+    <string name="support_privacy_note">The buycoffee.to page will open in your browser. The app does not share any data.</string>
 </resources>

@@ -210,4 +210,27 @@
     <string name="onb_skip">Pomiń</string>
     <string name="onb_widget_title">Dodaj widget Matchly</string>
     <string name="onb_widget_sub">Najbliższy mecz zobaczysz od razu na ekranie głównym.</string>
+    <string name="lockscreen_section">Ekran blokady</string>
+    <string name="lockscreen_toggle">Pokaż na ekranie blokady</string>
+    <string name="lockscreen_toggle_sub">Najbliższy mecz jako stałe, ciche powiadomienie z rywalem, datą i godziną.</string>
+    <string name="lockscreen_notif_settings">Ustawienia powiadomień</string>
+    <string name="lockscreen_hint">Jeśli nie widzisz meczu na blokadzie: w ustawieniach powiadomień Matchly zezwól na pokazywanie na ekranie blokady i pełną treść. Na telefonach Xiaomi włącz też Autostart.</string>
+    <string name="lockscreen_permission_denied">Bez zgody na powiadomienia mecz nie pojawi się na blokadzie.</string>
+    <string name="lockscreen_channel_name">Najbliższy mecz (ekran blokady)</string>
+    <string name="lockscreen_channel_desc">Stałe powiadomienie z najbliższym meczem obserwowanej drużyny</string>
+    <string name="lockscreen_today">dziś</string>
+    <string name="lockscreen_tomorrow">jutro</string>
+    <string name="lockscreen_live">Na żywo</string>
+    <string name="lockscreen_finished">Koniec</string>
+    <string name="lockscreen_postponed">Mecz przełożony</string>
+    <string name="lockscreen_status_icon">Ikona piłki na pasku stanu</string>
+    <string name="lockscreen_status_icon_sub">Pokazuj ikonę u góry ekranu także po odblokowaniu. Uwaga: na niektórych telefonach (np. Xiaomi) po wyłączeniu ikony mecz znika też z blokady.</string>
+    <string name="lockscreen_channel_name_silent">Najbliższy mecz (ciche, bez ikony)</string>
+    <string name="support_title">Wesprzyj autora</string>
+    <string name="support_subtitle">Dobrowolnie: postaw autorowi kawę</string>
+    <string name="support_card_title">Wesprzyj autora (dobrowolne)</string>
+    <string name="support_card_text">Matchly jest bezpłatne i nie wymaga zakładania konta. Jeśli Ci się przydaje, możesz dobrowolnie wesprzeć dalszy rozwój aplikacji.</string>
+    <string name="support_button">Postaw kawę autorowi</string>
+    <string name="support_methods">BLIK · karta · Google Pay · Apple Pay · przelew</string>
+    <string name="support_privacy_note">Otworzy się strona buycoffee.to w przeglądarce. Aplikacja nie przekazuje żadnych danych.</string>
 </resources>
