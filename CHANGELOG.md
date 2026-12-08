@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Matchly.
 
+## 2.1.0 (versionCode 12) — w testach (branch `feature/lockscreen-next-match`)
+
+- Nowość: najbliższy mecz na ekranie blokady — opcja w Ustawieniach (sekcja „Ekran blokady”). Ciche, stałe powiadomienie: rywale, „dziś / jutro / data · godzina”, rozgrywki; podczas meczu „Na żywo” z wynikiem.
+- Odświeżanie w tle co 30 min (WorkManager) oraz po wyjściu z aplikacji; to samo źródło danych i cache co widgety.
+- Android 13+: prośba o zgodę na powiadomienia przy włączaniu opcji. Android 16+: prośba o „Live Update” (przypięta karta), jeśli producent ją wspiera.
+- Skrót do ustawień powiadomień Matchly i podpowiedź dla telefonów Xiaomi (pokazywanie na blokadzie, Autostart).
+- Widgety bez zmian.
+
 ## 2.0.0 (versionCode 11) — Matchly 2.0 — 2026-12-06
 
 Nowa generacja interfejsu aplikacji. Widgety (wygląd, rozmiary, aktualizacje, Free/Premium) oraz dane i ustawienia użytkowników pozostają bez zmian.
