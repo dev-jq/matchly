@@ -41,4 +41,5 @@ object MatchlyIcons {
     val Check = R.drawable.ic_ms_check
     val Menu = R.drawable.ic_ms_menu
     val More = R.drawable.ic_ms_more_horiz
+    val Coffee = R.drawable.ic_ms_coffee
 }

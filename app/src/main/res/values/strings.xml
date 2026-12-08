@@ -226,4 +226,11 @@
     <string name="lockscreen_status_icon">Ikona piłki na pasku stanu</string>
     <string name="lockscreen_status_icon_sub">Pokazuj ikonę u góry ekranu także po odblokowaniu. Uwaga: na niektórych telefonach (np. Xiaomi) po wyłączeniu ikony mecz znika też z blokady.</string>
     <string name="lockscreen_channel_name_silent">Najbliższy mecz (ciche, bez ikony)</string>
+    <string name="support_title">Wesprzyj autora</string>
+    <string name="support_subtitle">Dobrowolnie: postaw autorowi kawę</string>
+    <string name="support_card_title">Wesprzyj autora (dobrowolne)</string>
+    <string name="support_card_text">Matchly jest bezpłatne i nie wymaga zakładania konta. Jeśli Ci się przydaje, możesz dobrowolnie wesprzeć dalszy rozwój aplikacji.</string>
+    <string name="support_button">Postaw kawę autorowi</string>
+    <string name="support_methods">BLIK · karta · Google Pay · Apple Pay · przelew</string>
+    <string name="support_privacy_note">Otworzy się strona buycoffee.to w przeglądarce. Aplikacja nie przekazuje żadnych danych.</string>
 </resources>

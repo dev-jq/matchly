@@ -226,4 +226,11 @@
     <string name="lockscreen_status_icon">Football icon in the status bar</string>
     <string name="lockscreen_status_icon_sub">Show the icon at the top of the screen also after unlocking. Note: on some phones (e.g. Xiaomi) turning the icon off also hides the match from the lock screen.</string>
     <string name="lockscreen_channel_name_silent">Next match (silent, no icon)</string>
+    <string name="support_title">Support the author</string>
+    <string name="support_subtitle">Optional: buy the author a coffee</string>
+    <string name="support_card_title">Support the author (optional)</string>
+    <string name="support_card_text">Matchly is free and needs no account. If you find it useful, you can voluntarily support its further development.</string>
+    <string name="support_button">Buy the author a coffee</string>
+    <string name="support_methods">BLIK · card · Google Pay · Apple Pay · bank transfer</string>
+    <string name="support_privacy_note">The buycoffee.to page will open in your browser. The app does not share any data.</string>
 </resources>

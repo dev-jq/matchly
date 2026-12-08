@@ -125,7 +125,7 @@ fun MatchlyApp() {
         onDispose { billingManager.destroy() }
     }
 
-    val moreScreens = setOf("settings", "premium", "about", "privacy")
+    val moreScreens = setOf("settings", "premium", "about", "privacy", "support")
     val selectedTab = when (currentScreen) {
         "teams" -> MatchlyTab.TEAMS
         "matches" -> MatchlyTab.MATCHES
@@ -232,6 +232,7 @@ fun MatchlyApp() {
                 onOpenPremium = { currentScreen = "premium" },
                 onOpenAbout = { currentScreen = "about" },
                 onOpenPrivacy = { currentScreen = "privacy" },
+                onOpenSupport = { currentScreen = "support" },
             )
             "settings" -> SettingsScreen(onBack = { currentScreen = "more" })
             "premium" -> PremiumScreen(
@@ -243,6 +244,7 @@ fun MatchlyApp() {
            )
             "about" -> AboutScreen(onBack = { currentScreen = "more" })
             "privacy" -> PrivacyScreen(onBack = { currentScreen = "more" })
+            "support" -> SupportScreen(onBack = { currentScreen = "more" })
         }
 
         // Dialog dodawania własnej drużyny z HomeScreen
