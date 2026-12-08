@@ -59,6 +59,8 @@ import com.nextmatchwidget.app.R
 import com.nextmatchwidget.app.data.MatchPreferences
 import com.nextmatchwidget.app.data.MatchPreferences.AwayIcon
 import com.nextmatchwidget.app.data.loadTeamId
+import com.nextmatchwidget.app.data.LockScreenPreferences
+import com.nextmatchwidget.app.lockscreen.NextMatchLockScreen
 import com.nextmatchwidget.app.ui.components.*
 import com.nextmatchwidget.app.ui.theme.MatchlyColors
 import com.nextmatchwidget.app.ui.theme.MatchlyIcons
@@ -92,6 +94,25 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
     var selectedColor by remember { mutableStateOf(MatchPreferences.getWidgetBgColor(context)) }
     var savedTick by remember { mutableIntStateOf(0) }
     val markSaved = { savedTick++ }
+
+    // Najbliższy mecz na ekranie blokady (stałe powiadomienie)
+    var lockScreenOn by remember {
+        mutableStateOf(LockScreenPreferences.isEnabled(context) && NextMatchLockScreen.hasPermission(context))
+    }
+    var lockScreenDenied by remember { mutableStateOf(false) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        lockScreenDenied = !granted
+        if (granted) { NextMatchLockScreen.enable(context); lockScreenOn = true; markSaved() }
+    }
+    val setLockScreen: (Boolean) -> Unit = { on ->
+        if (!on) {
+            NextMatchLockScreen.disable(context); lockScreenOn = false; markSaved()
+        } else if (!NextMatchLockScreen.hasPermission(context) && android.os.Build.VERSION.SDK_INT >= 33) {
+            notificationPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            NextMatchLockScreen.enable(context); lockScreenOn = true; lockScreenDenied = false; markSaved()
+        }
+    }
 
     // Własna grafika (widget Premium 4x2)
     val teamId = loadTeamId(context)
@@ -318,6 +339,44 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
                         style = MaterialTheme.typography.bodySmall,
                         color = if (logoPath != null) MatchlyColors.Gold else MatchlyColors.TextTertiary
                     )
+                }
+            }
+
+            // ── Ekran blokady ────────────────────────────────
+            item {
+                MatchlySectionTitle(stringResource(R.string.lockscreen_section), icon = MatchlyIcons.Lock)
+                MatchlyCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(MatchlySpacing.xs)) {
+                    MatchlyListItem(
+                        title = stringResource(R.string.lockscreen_toggle),
+                        subtitle = stringResource(R.string.lockscreen_toggle_sub),
+                        icon = MatchlyIcons.Event,
+                        trailing = { MatchlySwitch(checked = lockScreenOn, onCheckedChange = setLockScreen) }
+                    )
+                    if (lockScreenOn || lockScreenDenied) {
+                        RowDivider()
+                        Column(Modifier.padding(horizontal = MatchlySpacing.s, vertical = MatchlySpacing.xs)) {
+                            Text(
+                                stringResource(if (lockScreenDenied) R.string.lockscreen_permission_denied else R.string.lockscreen_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (lockScreenDenied) MatchlyColors.Error else MatchlyColors.TextTertiary
+                            )
+                            Spacer(Modifier.height(MatchlySpacing.xs))
+                            Text(
+                                stringResource(R.string.lockscreen_notif_settings),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MatchlyColors.Gold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(MatchlyRadius.s))
+                                    .clickable(role = Role.Button) {
+                                        val intent = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        try { context.startActivity(intent) } catch (e: Exception) { }
+                                    }
+                                    .padding(vertical = MatchlySpacing.xs, horizontal = MatchlySpacing.xxs)
+                            )
+                        }
+                    }
                 }
             }
 

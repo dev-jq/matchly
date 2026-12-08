@@ -210,4 +210,17 @@
     <string name="onb_skip">Skip</string>
     <string name="onb_widget_title">Add the Matchly widget</string>
     <string name="onb_widget_sub">See the next match right on your home screen.</string>
+    <string name="lockscreen_section">Lock screen</string>
+    <string name="lockscreen_toggle">Next match on the lock screen</string>
+    <string name="lockscreen_toggle_sub">A silent, persistent notification with opponent, date and time</string>
+    <string name="lockscreen_notif_settings">Notification settings</string>
+    <string name="lockscreen_hint">If the match does not appear on the lock screen: in Matchly notification settings allow showing on the lock screen with full content. On Xiaomi phones also enable Autostart.</string>
+    <string name="lockscreen_permission_denied">Without notification permission the match will not appear on the lock screen.</string>
+    <string name="lockscreen_channel_name">Next match (lock screen)</string>
+    <string name="lockscreen_channel_desc">Persistent notification with your team\'s next match</string>
+    <string name="lockscreen_today">today</string>
+    <string name="lockscreen_tomorrow">tomorrow</string>
+    <string name="lockscreen_live">Live</string>
+    <string name="lockscreen_finished">Full time</string>
+    <string name="lockscreen_postponed">Match postponed</string>
 </resources>
