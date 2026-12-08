@@ -164,6 +164,7 @@ object NextMatchLockScreen {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
             .setContentIntent(openApp)
+            .apply { largeIcon(context)?.let { setLargeIcon(it) } }
             .addExtras(Bundle().apply { putBoolean(EXTRA_REQUEST_PROMOTED_ONGOING, true) })
             .build()
 
@@ -173,6 +174,17 @@ object NextMatchLockScreen {
             // Brak zgody na powiadomienia — nic nie robimy, użytkownik włączy ją w ustawieniach
         }
     }
+
+    /**
+     * Duża ikona powiadomienia: własna grafika z Ustawień (ta sama co w widgecie Premium),
+     * a gdy jej brak — logo Matchly. Mała ikona na pasku stanu musi zostać jednokolorowa (wymóg Androida).
+     */
+    private fun largeIcon(context: Context): android.graphics.Bitmap? = try {
+        val teamId = com.nextmatchwidget.app.data.loadTeamId(context)
+        val path = if (teamId != -1) MatchPreferences.getCustomLogoUri(context, teamId) else null
+        path?.let { android.graphics.BitmapFactory.decodeFile(it) }
+            ?: android.graphics.BitmapFactory.decodeResource(context.resources, R.drawable.matchly_logo)
+    } catch (e: Exception) { null }
 
     private fun scoreSuffix(match: Match): String =
         if (match.homeScore != null && match.awayScore != null) " ${match.homeScore}:${match.awayScore}" else ""
