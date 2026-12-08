@@ -100,6 +100,7 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
         mutableStateOf(LockScreenPreferences.isEnabled(context) && NextMatchLockScreen.hasPermission(context))
     }
     var lockScreenDenied by remember { mutableStateOf(false) }
+    var lockScreenIcon by remember { mutableStateOf(LockScreenPreferences.showStatusIcon(context)) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         lockScreenDenied = !granted
         if (granted) { NextMatchLockScreen.enable(context); lockScreenOn = true; markSaved() }
@@ -352,6 +353,22 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
                         icon = MatchlyIcons.Event,
                         trailing = { MatchlySwitch(checked = lockScreenOn, onCheckedChange = setLockScreen) }
                     )
+                    if (lockScreenOn) {
+                        RowDivider()
+                        MatchlyListItem(
+                            title = stringResource(R.string.lockscreen_status_icon),
+                            subtitle = stringResource(R.string.lockscreen_status_icon_sub),
+                            icon = MatchlyIcons.Football,
+                            trailing = {
+                                MatchlySwitch(checked = lockScreenIcon, onCheckedChange = {
+                                    lockScreenIcon = it
+                                    LockScreenPreferences.setShowStatusIcon(context, it)
+                                    NextMatchLockScreen.refreshNow(context)
+                                    markSaved()
+                                })
+                            }
+                        )
+                    }
                     if (lockScreenOn || lockScreenDenied) {
                         RowDivider()
                         Column(Modifier.padding(horizontal = MatchlySpacing.s, vertical = MatchlySpacing.xs)) {

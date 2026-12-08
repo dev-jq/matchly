@@ -223,4 +223,7 @@
     <string name="lockscreen_live">Live</string>
     <string name="lockscreen_finished">Full time</string>
     <string name="lockscreen_postponed">Match postponed</string>
+    <string name="lockscreen_status_icon">Status bar icon</string>
+    <string name="lockscreen_status_icon_sub">Off: silent notification — shown on the lock screen and in the shade, without an icon at the top</string>
+    <string name="lockscreen_channel_name_silent">Next match (silent, no icon)</string>
 </resources>

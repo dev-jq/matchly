@@ -223,4 +223,7 @@
     <string name="lockscreen_live">Na żywo</string>
     <string name="lockscreen_finished">Koniec</string>
     <string name="lockscreen_postponed">Mecz przełożony</string>
+    <string name="lockscreen_status_icon">Ikona na pasku stanu</string>
+    <string name="lockscreen_status_icon_sub">Wyłączone: powiadomienie ciche — widoczne na blokadzie i w panelu, bez ikony u góry ekranu</string>
+    <string name="lockscreen_channel_name_silent">Najbliższy mecz (ciche, bez ikony)</string>
 </resources>

@@ -42,7 +42,10 @@ import java.util.concurrent.TimeUnit
  */
 object NextMatchLockScreen {
 
+    // Dwa kanały: z ikoną na pasku stanu (DEFAULT) i cichy bez ikony (LOW). Ważność kanału po utworzeniu
+    // kontroluje system/użytkownik, dlatego przełączamy kanał zamiast zmieniać jego ważność.
     const val CHANNEL_ID = "next_match_lockscreen"
+    const val CHANNEL_ID_SILENT = "next_match_lockscreen_silent"
     private const val NOTIFICATION_ID = 4201
     private const val WORK_PERIODIC = "matchly_lockscreen_periodic"
     private const val WORK_NOW = "matchly_lockscreen_now"
@@ -100,11 +103,18 @@ object NextMatchLockScreen {
         return context.createConfigurationContext(config)
     }
 
-    private fun ensureChannel(context: Context, ctx: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
+    private fun channelId(context: Context): String =
+        if (LockScreenPreferences.showStatusIcon(context)) CHANNEL_ID else CHANNEL_ID_SILENT
+
+    private fun ensureChannel(context: Context, ctx: Context): String {
+        val id = channelId(context)
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return id
         val nm = context.getSystemService(NotificationManager::class.java)
+        val withIcon = id == CHANNEL_ID
         val channel = NotificationChannel(
-            CHANNEL_ID, ctx.getString(R.string.lockscreen_channel_name), NotificationManager.IMPORTANCE_DEFAULT
+            id,
+            ctx.getString(if (withIcon) R.string.lockscreen_channel_name else R.string.lockscreen_channel_name_silent),
+            if (withIcon) NotificationManager.IMPORTANCE_DEFAULT else NotificationManager.IMPORTANCE_LOW
         ).apply {
             description = ctx.getString(R.string.lockscreen_channel_desc)
             setSound(null, null)
@@ -113,12 +123,13 @@ object NextMatchLockScreen {
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
         nm.createNotificationChannel(channel)
+        return id
     }
 
     private fun post(context: Context, match: Match) {
         if (!hasPermission(context)) return
         val ctx = localized(context)
-        ensureChannel(context, ctx)
+        val channel = ensureChannel(context, ctx)
         val lang = MatchPreferences.appLanguage(context)
 
         val title = "${match.homeTeam} – ${match.awayTeam}"
@@ -138,7 +149,7 @@ object NextMatchLockScreen {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
-        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+        val notification = NotificationCompat.Builder(context, channel)
             .setSmallIcon(R.drawable.ic_ms_sports_soccer)
             .setContentTitle(title)
             .setContentText(text)
@@ -146,6 +157,7 @@ object NextMatchLockScreen {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setSilent(true)
+            .setPriority(if (channel == CHANNEL_ID) NotificationCompat.PRIORITY_DEFAULT else NotificationCompat.PRIORITY_LOW)
             .setShowWhen(false)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_EVENT)
