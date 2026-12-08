@@ -8,7 +8,7 @@ Wszystkie istotne zmiany w aplikacji Matchly.
 - Odświeżanie w tle co 30 min (WorkManager) oraz po wyjściu z aplikacji; to samo źródło danych i cache co widgety.
 - Android 13+: prośba o zgodę na powiadomienia przy włączaniu opcji. Android 16+: prośba o „Live Update” (przypięta karta), jeśli producent ją wspiera.
 - Skrót do ustawień powiadomień Matchly i podpowiedź dla telefonów Xiaomi (pokazywanie na blokadzie, Autostart).
-- Widgety bez zmian.
+- Widget: domyślna grafika (gdy nie wgrano własnej) zmieniona na nowe logo Matchly; podgląd widgetu 4×1 w wyborze widgetów z nowym logo. Układ, rozmiary i działanie widgetów bez zmian.
 
 ## 2.0.0 (versionCode 11) — Matchly 2.0 — 2026-12-06
 
