@@ -2,7 +2,7 @@
 
 Wszystkie istotne zmiany w aplikacji Matchly.
 
-## 2.1.0 (versionCode 12) — w testach (branch `feature/lockscreen-next-match`)
+## 2.1.0 (versionCode 12) — 2026-12-08
 
 - Nowość: najbliższy mecz na ekranie blokady — opcja w Ustawieniach (sekcja „Ekran blokady”). Ciche, stałe powiadomienie: rywale, „dziś / jutro / data · godzina”, rozgrywki; podczas meczu „Na żywo” z wynikiem.
 - Odświeżanie w tle co 30 min (WorkManager) oraz po wyjściu z aplikacji; to samo źródło danych i cache co widgety.
@@ -12,6 +12,7 @@ Wszystkie istotne zmiany w aplikacji Matchly.
 - Więcej: nowa pozycja „Wesprzyj autora” (dobrowolna kawa przez buycoffee.to), kolejność: Polityka prywatności, Wesprzyj autora, O aplikacji (z numerem wersji).
 - Grafika w powiadomieniu: własna grafika z Ustawień (jak w widgecie Premium), a bez niej logo Matchly.
 - Skrót do ustawień powiadomień Matchly i podpowiedź dla telefonów Xiaomi (pokazywanie na blokadzie, Autostart).
+- Build: nowy wariant `personal` — R8 i usuwanie nieużywanych zasobów jak w release, Premium włączone, podpis debug (aktualizuje wersję debug). CI publikuje go jako artefakt `matchly-r8-<nr>`.
 - Widget: domyślna grafika (gdy nie wgrano własnej) zmieniona na nowe logo Matchly; podgląd widgetu 4×1 w wyborze widgetów z nowym logo. Układ, rozmiary i działanie widgetów bez zmian.
 
 ## 2.0.0 (versionCode 11) — Matchly 2.0 — 2026-12-06
