@@ -224,6 +224,6 @@
     <string name="lockscreen_finished">Full time</string>
     <string name="lockscreen_postponed">Match postponed</string>
     <string name="lockscreen_status_icon">Football icon in the status bar</string>
-    <string name="lockscreen_status_icon_sub">Show the icon at the top of the screen also after unlocking the phone.</string>
+    <string name="lockscreen_status_icon_sub">Show the icon at the top of the screen also after unlocking. Note: on some phones (e.g. Xiaomi) turning the icon off also hides the match from the lock screen.</string>
     <string name="lockscreen_channel_name_silent">Next match (silent, no icon)</string>
 </resources>

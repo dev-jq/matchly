@@ -224,6 +224,6 @@
     <string name="lockscreen_finished">Koniec</string>
     <string name="lockscreen_postponed">Mecz przełożony</string>
     <string name="lockscreen_status_icon">Ikona piłki na pasku stanu</string>
-    <string name="lockscreen_status_icon_sub">Pokazuj ikonę u góry ekranu także po odblokowaniu telefonu.</string>
+    <string name="lockscreen_status_icon_sub">Pokazuj ikonę u góry ekranu także po odblokowaniu. Uwaga: na niektórych telefonach (np. Xiaomi) po wyłączeniu ikony mecz znika też z blokady.</string>
     <string name="lockscreen_channel_name_silent">Najbliższy mecz (ciche, bez ikony)</string>
 </resources>
