@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import coil.compose.rememberAsyncImagePainter
 import com.nextmatchwidget.app.R
+import kotlinx.coroutines.launch
 import com.nextmatchwidget.app.data.MatchPreferences
 import com.nextmatchwidget.app.data.MatchPreferences.AwayIcon
 import com.nextmatchwidget.app.data.loadTeamId
@@ -101,6 +102,7 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
     }
     var lockScreenDenied by remember { mutableStateOf(false) }
     var lockScreenIcon by remember { mutableStateOf(LockScreenPreferences.showStatusIcon(context)) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         lockScreenDenied = !granted
         if (granted) { NextMatchLockScreen.enable(context); lockScreenOn = true; markSaved() }
@@ -151,6 +153,60 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
             verticalArrangement = Arrangement.spacedBy(MatchlySpacing.m)
         ) {
             item { MatchlyScreenTitle(stringResource(R.string.settings_title), onBack = onBack) }
+
+            // ── Ekran blokady ────────────────────────────────
+            item {
+                MatchlySectionTitle(stringResource(R.string.lockscreen_section), icon = MatchlyIcons.Lock)
+                MatchlyCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(MatchlySpacing.xs)) {
+                    MatchlyListItem(
+                        title = stringResource(R.string.lockscreen_toggle),
+                        subtitle = stringResource(R.string.lockscreen_toggle_sub),
+                        icon = MatchlyIcons.Event,
+                        trailing = { MatchlySwitch(checked = lockScreenOn, onCheckedChange = setLockScreen) }
+                    )
+                    if (lockScreenOn) {
+                        RowDivider()
+                        MatchlyListItem(
+                            title = stringResource(R.string.lockscreen_status_icon),
+                            subtitle = stringResource(R.string.lockscreen_status_icon_sub),
+                            icon = MatchlyIcons.Football,
+                            trailing = {
+                                MatchlySwitch(checked = lockScreenIcon, onCheckedChange = {
+                                    lockScreenIcon = it
+                                    LockScreenPreferences.setShowStatusIcon(context, it)
+                                    scope.launch { NextMatchLockScreen.update(context) }
+                                    markSaved()
+                                })
+                            }
+                        )
+                    }
+                    if (lockScreenOn || lockScreenDenied) {
+                        RowDivider()
+                        Column(Modifier.padding(horizontal = MatchlySpacing.s, vertical = MatchlySpacing.xs)) {
+                            Text(
+                                stringResource(if (lockScreenDenied) R.string.lockscreen_permission_denied else R.string.lockscreen_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (lockScreenDenied) MatchlyColors.Error else MatchlyColors.TextTertiary
+                            )
+                            Spacer(Modifier.height(MatchlySpacing.xs))
+                            Text(
+                                stringResource(R.string.lockscreen_notif_settings),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MatchlyColors.Gold,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(MatchlyRadius.s))
+                                    .clickable(role = Role.Button) {
+                                        val intent = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        try { context.startActivity(intent) } catch (e: Exception) { }
+                                    }
+                                    .padding(vertical = MatchlySpacing.xs, horizontal = MatchlySpacing.xxs)
+                            )
+                        }
+                    }
+                }
+            }
 
             // ── Wygląd widgetu ───────────────────────────────
             item {
@@ -340,60 +396,6 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
                         style = MaterialTheme.typography.bodySmall,
                         color = if (logoPath != null) MatchlyColors.Gold else MatchlyColors.TextTertiary
                     )
-                }
-            }
-
-            // ── Ekran blokady ────────────────────────────────
-            item {
-                MatchlySectionTitle(stringResource(R.string.lockscreen_section), icon = MatchlyIcons.Lock)
-                MatchlyCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(MatchlySpacing.xs)) {
-                    MatchlyListItem(
-                        title = stringResource(R.string.lockscreen_toggle),
-                        subtitle = stringResource(R.string.lockscreen_toggle_sub),
-                        icon = MatchlyIcons.Event,
-                        trailing = { MatchlySwitch(checked = lockScreenOn, onCheckedChange = setLockScreen) }
-                    )
-                    if (lockScreenOn) {
-                        RowDivider()
-                        MatchlyListItem(
-                            title = stringResource(R.string.lockscreen_status_icon),
-                            subtitle = stringResource(R.string.lockscreen_status_icon_sub),
-                            icon = MatchlyIcons.Football,
-                            trailing = {
-                                MatchlySwitch(checked = lockScreenIcon, onCheckedChange = {
-                                    lockScreenIcon = it
-                                    LockScreenPreferences.setShowStatusIcon(context, it)
-                                    NextMatchLockScreen.refreshNow(context)
-                                    markSaved()
-                                })
-                            }
-                        )
-                    }
-                    if (lockScreenOn || lockScreenDenied) {
-                        RowDivider()
-                        Column(Modifier.padding(horizontal = MatchlySpacing.s, vertical = MatchlySpacing.xs)) {
-                            Text(
-                                stringResource(if (lockScreenDenied) R.string.lockscreen_permission_denied else R.string.lockscreen_hint),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = if (lockScreenDenied) MatchlyColors.Error else MatchlyColors.TextTertiary
-                            )
-                            Spacer(Modifier.height(MatchlySpacing.xs))
-                            Text(
-                                stringResource(R.string.lockscreen_notif_settings),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MatchlyColors.Gold,
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(MatchlyRadius.s))
-                                    .clickable(role = Role.Button) {
-                                        val intent = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
-                                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        try { context.startActivity(intent) } catch (e: Exception) { }
-                                    }
-                                    .padding(vertical = MatchlySpacing.xs, horizontal = MatchlySpacing.xxs)
-                            )
-                        }
-                    }
                 }
             }
 

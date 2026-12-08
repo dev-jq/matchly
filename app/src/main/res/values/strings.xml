@@ -211,8 +211,8 @@
     <string name="onb_widget_title">Dodaj widget Matchly</string>
     <string name="onb_widget_sub">Najbliższy mecz zobaczysz od razu na ekranie głównym.</string>
     <string name="lockscreen_section">Ekran blokady</string>
-    <string name="lockscreen_toggle">Najbliższy mecz na ekranie blokady</string>
-    <string name="lockscreen_toggle_sub">Stałe, ciche powiadomienie z rywalem, datą i godziną</string>
+    <string name="lockscreen_toggle">Pokaż na ekranie blokady</string>
+    <string name="lockscreen_toggle_sub">Najbliższy mecz jako stałe, ciche powiadomienie z rywalem, datą i godziną.</string>
     <string name="lockscreen_notif_settings">Ustawienia powiadomień</string>
     <string name="lockscreen_hint">Jeśli nie widzisz meczu na blokadzie: w ustawieniach powiadomień Matchly zezwól na pokazywanie na ekranie blokady i pełną treść. Na telefonach Xiaomi włącz też Autostart.</string>
     <string name="lockscreen_permission_denied">Bez zgody na powiadomienia mecz nie pojawi się na blokadzie.</string>
@@ -223,7 +223,7 @@
     <string name="lockscreen_live">Na żywo</string>
     <string name="lockscreen_finished">Koniec</string>
     <string name="lockscreen_postponed">Mecz przełożony</string>
-    <string name="lockscreen_status_icon">Ikona na pasku stanu</string>
-    <string name="lockscreen_status_icon_sub">Wyłączone: powiadomienie ciche — widoczne na blokadzie i w panelu, bez ikony u góry ekranu</string>
+    <string name="lockscreen_status_icon">Ikona piłki na pasku stanu</string>
+    <string name="lockscreen_status_icon_sub">Pokazuj ikonę u góry ekranu także po odblokowaniu telefonu.</string>
     <string name="lockscreen_channel_name_silent">Najbliższy mecz (ciche, bez ikony)</string>
 </resources>

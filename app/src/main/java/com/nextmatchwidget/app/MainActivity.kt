@@ -46,6 +46,11 @@ class MainActivity : ComponentActivity() {
     }
 
     // Po wyjściu z aplikacji odśwież mecz na ekranie blokady (np. po zmianie drużyny)
+    override fun onStart() {
+        super.onStart()
+        com.nextmatchwidget.app.lockscreen.NextMatchLockScreen.refreshNow(this)
+    }
+
     override fun onStop() {
         super.onStop()
         com.nextmatchwidget.app.lockscreen.NextMatchLockScreen.refreshNow(this)

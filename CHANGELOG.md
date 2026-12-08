@@ -7,6 +7,7 @@ Wszystkie istotne zmiany w aplikacji Matchly.
 - Nowość: najbliższy mecz na ekranie blokady — opcja w Ustawieniach (sekcja „Ekran blokady”). Ciche, stałe powiadomienie: rywale, „dziś / jutro / data · godzina”, rozgrywki; podczas meczu „Na żywo” z wynikiem.
 - Odświeżanie w tle co 30 min (WorkManager) oraz po wyjściu z aplikacji; to samo źródło danych i cache co widgety.
 - Android 13+: prośba o zgodę na powiadomienia przy włączaniu opcji. Android 16+: prośba o „Live Update” (przypięta karta), jeśli producent ją wspiera.
+- Sekcja „Ekran blokady” na początku Ustawień (oddzielona od ustawień widgetu); pełne, nieucinane opisy.
 - Ikona na pasku stanu domyślnie wyłączona (powiadomienie ciche, kanał o niskiej ważności — widoczne na blokadzie i w panelu); można ją włączyć przełącznikiem.
 - Skrót do ustawień powiadomień Matchly i podpowiedź dla telefonów Xiaomi (pokazywanie na blokadzie, Autostart).
 - Widget: domyślna grafika (gdy nie wgrano własnej) zmieniona na nowe logo Matchly; podgląd widgetu 4×1 w wyborze widgetów z nowym logo. Układ, rozmiary i działanie widgetów bez zmian.

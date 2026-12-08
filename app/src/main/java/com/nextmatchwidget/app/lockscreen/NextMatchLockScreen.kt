@@ -83,7 +83,7 @@ object NextMatchLockScreen {
         )
     }
 
-    internal suspend fun update(context: Context) {
+    suspend fun update(context: Context) {
         if (!LockScreenPreferences.isEnabled(context)) return
         val match = when (val result = MatchRepository(context).getNextMyTeamMatch()) {
             is MatchResult.Success -> result.match
@@ -123,6 +123,8 @@ object NextMatchLockScreen {
             lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
         nm.createNotificationChannel(channel)
+        // Usuń drugi kanał — razem z nim znika powiadomienie wysłane wcześniej z/bez ikony
+        nm.deleteNotificationChannel(if (withIcon) CHANNEL_ID_SILENT else CHANNEL_ID)
         return id
     }
 
