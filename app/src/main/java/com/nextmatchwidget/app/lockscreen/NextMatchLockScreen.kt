@@ -168,7 +168,7 @@ object NextMatchLockScreen {
         val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
         val date = try { parser.parse(utcDate) } catch (e: Exception) { null } ?: return ""
         val locale = Locale(lang)
-        val time = SimpleDateFormat("HH:mm", locale).format(date)
+        val timeText = SimpleDateFormat("HH:mm", locale).format(date)
         val match = Calendar.getInstance().apply { time = date }
         val today = Calendar.getInstance()
         val dayDiff = run {
@@ -181,7 +181,7 @@ object NextMatchLockScreen {
             1 -> ctx.getString(R.string.lockscreen_tomorrow)
             else -> SimpleDateFormat("EEE, d MMM", locale).format(date)
         }
-        return "$day · $time"
+        return "$day · $timeText"
     }
 }
 
