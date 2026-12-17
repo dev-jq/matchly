@@ -90,6 +90,8 @@ android {
                 // ./gradlew testDebugUnitTest -Pscreenshots=true  → zapis zrzutów do docs/screenshots
                 it.systemProperty("matchly.screenshots", project.findProperty("screenshots") ?: "false")
                 it.systemProperty("matchly.screenshotDir", rootProject.file("docs/screenshots").absolutePath)
+                // Zwykły build pomija test zrzutów (Robolectric pobiera duży plik z Mavena — wolno i bywa zawodne)
+                if (project.findProperty("screenshots") != "true") it.exclude("**/ScreenshotTest*")
             }
         }
     }
