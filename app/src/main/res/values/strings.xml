@@ -233,4 +233,5 @@
     <string name="support_button">Postaw kawę autorowi</string>
     <string name="support_methods">BLIK · karta · Google Pay · Apple Pay · przelew</string>
     <string name="support_privacy_note">Otworzy się strona buycoffee.to w przeglądarce. Aplikacja nie przekazuje żadnych danych.</string>
+    <string name="matches_club_info">Mecze ligowe i europejskie pobierają się automatycznie. Tu dodaj brakujące, np. Puchar Króla albo Superpuchar — pojawią się w widgecie, na Starcie i na ekranie blokady.</string>
 </resources>

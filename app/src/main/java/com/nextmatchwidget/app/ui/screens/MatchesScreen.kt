@@ -70,7 +70,7 @@ import java.util.Locale
 
 @Composable
 fun MatchesScreen(
-    customTeams: List<Team>,
+    customTeams: List<Team>,      // drużyny z terminarzem: obserwowany klub (mecze dodawane ręcznie) + własne drużyny
     onMenuToggle: () -> Unit = {},
     onShowAd: () -> Unit = {},
     onNavigateToPremium: () -> Unit = {}
@@ -78,7 +78,8 @@ fun MatchesScreen(
     val context = LocalContext.current
     val isPremium = MatchPreferences.isPremium(context)
     val matchLimit = if (isPremium) 50 else 5
-    val selectedTeam by remember { mutableStateOf(customTeams.firstOrNull()) }
+    var selectedIndex by remember(customTeams.map { it.id }) { mutableStateOf(0) }
+    val selectedTeam = customTeams.getOrNull(selectedIndex) ?: customTeams.firstOrNull()
     val teamId = selectedTeam?.id ?: -1
     var matches by remember(teamId) {
         mutableStateOf(if (teamId != -1) loadCustomMatches(context, teamId) else emptyList())
@@ -93,6 +94,7 @@ fun MatchesScreen(
     if (showAddDialog || editMatch != null) {
         AddMatchDialog(
             teamName = selectedTeam?.name ?: "",
+            teamId = teamId,
             existingMatch = editMatch,
             onDismiss = { showAddDialog = false; editMatch = null },
             onSave = { match ->
@@ -148,9 +150,32 @@ fun MatchesScreen(
         ) {
             item { MatchlyScreenTitle(stringResource(R.string.matches_title)) }
 
+            // Wybór drużyny, gdy jest obserwowany klub i własna drużyna
+            if (customTeams.size > 1) {
+                item {
+                    MatchlySegmentedControl(
+                        options = customTeams.map {
+                            (if (it.type == com.nextmatchwidget.app.data.TeamType.CUSTOM) MatchlyIcons.Teams else MatchlyIcons.FavoriteFilled) to it.shortName
+                        },
+                        selectedIndex = selectedIndex.coerceIn(0, customTeams.lastIndex),
+                        onSelect = { selectedIndex = it }
+                    )
+                }
+            }
+
             val team = selectedTeam
             if (team != null) {
                 item { TeamSummaryCard(team, matches.size, matchLimit, isPremium) }
+                if (team.type != com.nextmatchwidget.app.data.TeamType.CUSTOM) {
+                    item {
+                        Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(horizontal = MatchlySpacing.xxs)) {
+                            MatchlyIcon(MatchlyIcons.Info, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(MatchlySpacing.xs))
+                            Text(stringResource(R.string.matches_club_info), style = MaterialTheme.typography.bodySmall,
+                                color = MatchlyColors.TextSecondary)
+                        }
+                    }
+                }
 
                 if (matches.isEmpty()) {
                     item {
@@ -329,12 +354,14 @@ fun MatchListItem(
 @OptIn(ExperimentalMaterial3Api::class)
 fun AddMatchDialog(
     teamName: String,
+    teamId: Int = -1,
     existingMatch: CustomMatch? = null,
     onDismiss: () -> Unit,
     onSave: (CustomMatch) -> Unit
 ) {
     val context = LocalContext.current
-    val teamId = loadTeamId(context)
+    @Suppress("NAME_SHADOWING")
+    val teamId = if (teamId != -1) teamId else loadTeamId(context)
     val isPremium = MatchPreferences.isPremium(context)
     val locale = Locale(MatchPreferences.appLanguage(context))
 

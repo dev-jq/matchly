@@ -50,44 +50,43 @@ class MatchRepository(private val context: Context) {
 
         // Custom drużyna — pobierz z lokalnego terminarza
         if (teamType == TeamType.CUSTOM) {
-            val customMatches = com.nextmatchwidget.app.data.loadCustomMatches(context, teamId)
-            val todayStr = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
-                .format(Date())
-            val nextMatch = customMatches
-                .filter { it.date >= todayStr }
-                .sortedBy { "${it.date} ${it.time}" }
-                .firstOrNull()
-
-            return if (nextMatch != null) {
-                // FIX: Konwertuj lokalną godzinę meczu → UTC
-                // Użytkownik wpisał 17:00 w swojej strefie — konwertujemy do UTC
-                val localUtcDate = try {
-                    val localSdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.getDefault())
-                    localSdf.timeZone = TimeZone.getDefault() // strefa telefonu
-                    val parsed = localSdf.parse("${nextMatch.date}T${nextMatch.time}:00")
-                    if (parsed != null) {
-                        val utcSdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.getDefault())
-                        utcSdf.timeZone = TimeZone.getTimeZone("UTC")
-                        utcSdf.format(parsed)
-                    } else "${nextMatch.date}T${nextMatch.time}:00Z"
-                } catch (e: Exception) {
-                    "${nextMatch.date}T${nextMatch.time}:00Z"
-                }
-
-                MatchResult.Success(Match(
-                    id = nextMatch.id,
-                    homeTeam = nextMatch.homeTeam,
-                    awayTeam = nextMatch.awayTeam,
-                    utcDate = localUtcDate,
-                    competition = nextMatch.competition,
-                    status = MatchStatus.SCHEDULED
-                ))
-            } else {
-                MatchResult.Error("NO_MATCHES")
-            }
+            return nextManualMatch(teamId)?.let { MatchResult.Success(it) } ?: MatchResult.Error("NO_MATCHES")
         }
 
-        // Drużyna z API
+        // Klub / reprezentacja: mecze z API + mecze dodane ręcznie (np. Puchar Króla — brak w darmowym API)
+        val manual = nextManualMatch(loadTeamId(context))
+        return mergeWithManual(fetchApiMatch(teamId), manual)
+    }
+
+    /**
+     * Najbliższy mecz z ręcznego terminarza drużyny (klucz `custom_matches_{teamId}`).
+     * Mecz pozostaje „najbliższy” do 2 godzin po rozpoczęciu. Godzina lokalna → UTC.
+     */
+    private fun nextManualMatch(teamId: Int): Match? {
+        val now = System.currentTimeMillis()
+        val localSdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = TimeZone.getDefault() }
+        val utcSdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+        return com.nextmatchwidget.app.data.loadCustomMatches(context, teamId)
+            .mapNotNull { m ->
+                val start = try { localSdf.parse("${m.date}T${m.time}:00") } catch (e: Exception) { null } ?: return@mapNotNull null
+                if (start.time + 2 * 60 * 60 * 1000L < now) return@mapNotNull null
+                start to m
+            }
+            .minByOrNull { it.first.time }
+            ?.let { (start, m) ->
+                Match(
+                    id = m.id,
+                    homeTeam = m.homeTeam,
+                    awayTeam = m.awayTeam,
+                    utcDate = utcSdf.format(start),
+                    competition = m.competition,
+                    status = MatchStatus.SCHEDULED
+                )
+            }
+    }
+
+    /** Pobranie meczu z API (logika bez zmian względem 1.x/2.0). */
+    private suspend fun fetchApiMatch(teamId: Int): MatchResult {
         return if (isInternetAvailable()) {
             try {
                 // Sprawdź IN_PLAY
@@ -231,6 +230,25 @@ class MatchRepository(private val context: Context) {
     }
 
     companion object {
+        /**
+         * Łączy wynik z API z ręcznie dodanym meczem: trwający mecz z API ma pierwszeństwo,
+         * poza tym wygrywa wcześniejszy. Brak meczów w API / błąd → mecz ręczny.
+         * Daty w formacie ISO UTC (yyyy-MM-ddTHH:mm:ssZ), więc porównanie tekstowe jest poprawne.
+         */
+        fun mergeWithManual(api: MatchResult, manual: Match?): MatchResult {
+            if (manual == null) return api
+            fun earlier(a: Match?, b: Match): Match =
+                if (a == null || a.status == MatchStatus.FINISHED || b.utcDate < a.utcDate) b else a
+            return when (api) {
+                is MatchResult.Success ->
+                    if (api.match.status == MatchStatus.LIVE || api.match.status == MatchStatus.PAUSED) api
+                    else MatchResult.Success(earlier(api.match, manual))
+                is MatchResult.NoInternet -> MatchResult.NoInternet(earlier(api.cachedMatch, manual))
+                is MatchResult.Error -> MatchResult.Success(manual)
+                MatchResult.NoTeamSelected -> api
+            }
+        }
+
         // Pobiera prawdziwe ID drużyn WC z API i zapisuje lokalnie.
         suspend fun fetchAndCacheWCTeams(context: Context) {
             try {

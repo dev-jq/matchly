@@ -218,14 +218,18 @@ fun MatchlyApp() {
                     if (updatedFav != null) favoriteTeam = updatedFav
                 },
             )
-            "matches" -> if (customTeams.isEmpty()) {
-                MatchesEmptyScreen(onAddCustomTeam = { showAddCustomFromHome = true })
-            } else {
-                MatchesScreen(
-                    customTeams = customTeams,
-                    onShowAd = showAd,
-                    onNavigateToPremium = { currentScreen = "premium" }
-                )
+            // Terminarz: obserwowany klub (ręczne mecze spoza API, np. Puchar Króla) + własne drużyny
+            "matches" -> {
+                val scheduleTeams = listOfNotNull(favoriteTeam?.takeIf { it.type != com.nextmatchwidget.app.data.TeamType.CUSTOM }) + customTeams
+                if (scheduleTeams.isEmpty()) {
+                    MatchesEmptyScreen(onAddCustomTeam = { showAddCustomFromHome = true })
+                } else {
+                    MatchesScreen(
+                        customTeams = scheduleTeams,
+                        onShowAd = showAd,
+                        onNavigateToPremium = { currentScreen = "premium" }
+                    )
+                }
             }
             "more" -> MoreScreen(
                 onOpenSettings = { currentScreen = "settings" },

@@ -194,7 +194,7 @@ fun HomeScreen(
         item {
             val actions = listOf(
                 Triple(MatchlyIcons.Event, R.string.home_action_add_match) {
-                    if (customTeam != null) onNavigateToMatches() else onAddCustomTeam()
+                    if (customTeam != null || favoriteTeam != null) onNavigateToMatches() else onAddCustomTeam()
                 },
                 Triple(MatchlyIcons.Add, R.string.home_action_add_team, onNavigateToTeams),
                 Triple(MatchlyIcons.Widgets, R.string.home_action_widgets) { showWidgetHowTo = true },

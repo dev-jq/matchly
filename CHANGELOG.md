@@ -2,6 +2,14 @@
 
 Wszystkie istotne zmiany w aplikacji Matchly.
 
+## 2.2.0 (versionCode 13) — 2026-12-17
+
+- Ręczne mecze dla obserwowanego klubu/reprezentacji (zakładka Mecze): uzupełnienie rozgrywek, których nie ma w darmowym API football-data.org (np. Puchar Króla, Superpuchar).
+- Widget, karta na Starcie i ekran blokady pokazują wcześniejszy z meczów: z API albo dodany ręcznie (trwający mecz z API ma pierwszeństwo). Bez internetu ręczny mecz nadal się wyświetla.
+- Ręczny mecz pozostaje „najbliższym” do 2 godzin po rozpoczęciu (wcześniej do końca dnia).
+- Zakładka Mecze: przełącznik między obserwowanym klubem a własną drużyną.
+- Testy jednostkowe łączenia meczów z API i ręcznych. CI: pliki APK przechowywane 14 dni.
+
 ## 2.1.0 (versionCode 12) — 2026-12-08
 
 - Nowość: najbliższy mecz na ekranie blokady — opcja w Ustawieniach (sekcja „Ekran blokady”). Ciche, stałe powiadomienie: rywale, „dziś / jutro / data · godzina”, rozgrywki; podczas meczu „Na żywo” z wynikiem.
