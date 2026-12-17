@@ -51,12 +51,12 @@ private val GoldBorder = ColorProvider(Color(0xAAD4AF37))
 private val SeparatorColor = ColorProvider(Color(0xFF444466))
 
 // Helper tłumaczeń — widget nie może używać stringResource()
-private fun str(context: Context, pl: String, en: String): String =
+internal fun str(context: Context, pl: String, en: String): String =
     if (MatchPreferences.appLanguage(context) == "en") en else pl
 
-private fun isEn(context: Context) = MatchPreferences.appLanguage(context) == "en"
+internal fun isEn(context: Context) = MatchPreferences.appLanguage(context) == "en"
 
-private data class MatchTeamInfo(
+internal data class MatchTeamInfo(
     val myName: String,
     val rivalName: String,
     val isHome: Boolean,
@@ -64,7 +64,7 @@ private data class MatchTeamInfo(
 )
 
 // Helper ikona wyjazdu z ustawień
-private fun getAwayIconRes(context: Context): Int = when (MatchPreferences.getAwayIcon(context)) {
+internal fun getAwayIconRes(context: Context): Int = when (MatchPreferences.getAwayIcon(context)) {
     MatchPreferences.AwayIcon.PLANE -> R.drawable.ic_flight_takeoff
     MatchPreferences.AwayIcon.BUS -> R.drawable.ic_transport_bus
     MatchPreferences.AwayIcon.CAR -> R.drawable.ic_transport_car
@@ -150,7 +150,7 @@ private val teamNameTranslations = mapOf(
     "borussia dortmund" to "Dortmund",
 )
 
-private fun translateTeamName(name: String, lang: String): String {
+internal fun translateTeamName(name: String, lang: String): String {
     if (lang != "pl") return name // EN — zostaw bez zmian
     return teamNameTranslations[name.lowercase()] ?: name
 }
@@ -165,7 +165,7 @@ private fun isTournamentMatch(competition: String): Boolean {
             c.contains("gold cup") || c.contains("confederations")
 }
 
-private fun getMatchTeamInfo(
+internal fun getMatchTeamInfo(
     context: Context,
     homeTeam: String,
     awayTeam: String,
@@ -260,7 +260,7 @@ private fun getMatchTeamInfo(
     }
 }
 
-private fun widgetBg(context: Context): ColorProvider {
+internal fun widgetBg(context: Context): ColorProvider {
     val isPremium = MatchPreferences.isPremium(context)
     return if (isPremium) {
         // Premium: własny kolor z ustawień
@@ -277,7 +277,7 @@ private fun widgetBg(context: Context): ColorProvider {
     }
 }
 
-private fun formatTime(context: Context, time24h: String): String {
+internal fun formatTime(context: Context, time24h: String): String {
     if (MatchPreferences.use24h(context)) return time24h
     return try {
         val p = SimpleDateFormat("HH:mm", Locale.getDefault())
@@ -290,7 +290,7 @@ private fun formatTime(context: Context, time24h: String): String {
 class MatchWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val result = MatchRepository(context).getNextMyTeamMatch()
-        provideContent { Widget4x1(context, result) }
+        provideContent { if (WidgetTemplate.isV2(context)) Widget4x1V2(context, result) else Widget4x1(context, result) }
     }
 }
 class MatchWidgetReceiver : GlanceAppWidgetReceiver() {
@@ -362,7 +362,7 @@ private fun MatchContent4x1(context: Context, match: com.nextmatchwidget.app.mod
 class MatchWidgetSmall : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val result = MatchRepository(context).getNextMyTeamMatch()
-        provideContent { Widget2x1(context, result) }
+        provideContent { if (WidgetTemplate.isV2(context)) Widget2x1V2(context, result) else Widget2x1(context, result) }
     }
 }
 class MatchWidgetSmallReceiver : GlanceAppWidgetReceiver() {
@@ -448,7 +448,7 @@ private fun SmallContent(context: Context, match: com.nextmatchwidget.app.model.
 class MatchWidgetLarge : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val result = MatchRepository(context).getNextMyTeamMatch()
-        provideContent { Widget4x2(context, result) }
+        provideContent { if (WidgetTemplate.isV2(context)) Widget4x2V2(context, result) else Widget4x2(context, result) }
     }
 }
 class MatchWidgetLargeReceiver : GlanceAppWidgetReceiver() {
