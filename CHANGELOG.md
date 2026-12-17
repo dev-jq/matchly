@@ -2,7 +2,7 @@
 
 Wszystkie istotne zmiany w aplikacji Matchly.
 
-## 2.2.0 (versionCode 13) — w testach (branch `feature/manual-club-matches`)
+## 2.2.0 (versionCode 13) — 2026-12-17
 
 - Ręczne mecze dla obserwowanego klubu/reprezentacji (zakładka Mecze): uzupełnienie rozgrywek, których nie ma w darmowym API football-data.org (np. Puchar Króla, Superpuchar).
 - Widget, karta na Starcie i ekran blokady pokazują wcześniejszy z meczów: z API albo dodany ręcznie (trwający mecz z API ma pierwszeństwo). Bez internetu ręczny mecz nadal się wyświetla.
