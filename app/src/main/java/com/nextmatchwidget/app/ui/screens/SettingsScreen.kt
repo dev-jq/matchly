@@ -103,6 +103,7 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
     var lockScreenDenied by remember { mutableStateOf(false) }
     var lockScreenIcon by remember { mutableStateOf(LockScreenPreferences.showStatusIcon(context)) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    var widgetTemplate by remember { mutableStateOf(com.nextmatchwidget.app.widget.WidgetTemplate.get(context)) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         lockScreenDenied = !granted
         if (granted) { NextMatchLockScreen.enable(context); lockScreenOn = true; markSaved() }
@@ -211,6 +212,25 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
             // ── Wygląd widgetu ───────────────────────────────
             item {
                 MatchlySectionTitle(stringResource(R.string.settings_section_widget), icon = MatchlyIcons.Widgets)
+                Text(stringResource(R.string.settings_widget_template), style = MaterialTheme.typography.labelMedium,
+                    color = MatchlyColors.TextSecondary, modifier = Modifier.padding(bottom = MatchlySpacing.xs))
+                MatchlySegmentedControl(
+                    options = listOf(
+                        MatchlyIcons.Widgets to stringResource(R.string.settings_widget_template_classic),
+                        MatchlyIcons.Star to stringResource(R.string.settings_widget_template_v2)
+                    ),
+                    selectedIndex = if (widgetTemplate == com.nextmatchwidget.app.widget.WidgetTemplate.V2) 1 else 0,
+                    onSelect = { index ->
+                        val t = if (index == 1) com.nextmatchwidget.app.widget.WidgetTemplate.V2 else com.nextmatchwidget.app.widget.WidgetTemplate.CLASSIC
+                        if (t != widgetTemplate) {
+                            widgetTemplate = t
+                            com.nextmatchwidget.app.widget.WidgetTemplate.set(context, t)
+                            scope.launch { com.nextmatchwidget.app.widget.WidgetTemplate.updateAllWidgets(context) }
+                            markSaved()
+                        }
+                    }
+                )
+                Spacer(Modifier.height(MatchlySpacing.m))
                 MatchlyCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(MatchlySpacing.xs)) {
                     SwitchRow(MatchlyIcons.Football, R.string.settings_logo, R.string.settings_logo_sub, showLogo) {
                         showLogo = it; MatchPreferences.setShowLogo(context, it); markSaved()

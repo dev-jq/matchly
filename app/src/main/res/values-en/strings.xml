@@ -234,4 +234,7 @@
     <string name="support_methods">BLIK · card · Google Pay · Apple Pay · bank transfer</string>
     <string name="support_privacy_note">The buycoffee.to page will open in your browser. The app does not share any data.</string>
     <string name="matches_club_info">League and European matches are downloaded automatically. Add missing ones here, e.g. Copa del Rey or the Super Cup — they will appear in the widget, on Home and on the lock screen.</string>
+    <string name="settings_widget_template">Widget template</string>
+    <string name="settings_widget_template_classic">Classic</string>
+    <string name="settings_widget_template_v2">V2</string>
 </resources>

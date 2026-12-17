@@ -2,6 +2,12 @@
 
 Wszystkie istotne zmiany w aplikacji Matchly.
 
+## 2.3.0 (versionCode 14) — w testach (branch `feature/widget-v2`)
+
+- Nowy szablon widgetów „V2” dla 4×1, 2×1 i 4×2: nagłówek z rozgrywkami i kolejką, linia oddzielająca, herb/logo, „♡ drużyna – rywal” z pogrubioną drużyną, data z ikoną kalendarza i złota „pigułka” z godziną; statusy (na żywo, przerwa, koniec z wynikiem, przełożony) jako pigułki.
+- Wybór szablonu w Ustawieniach → Wygląd widgetu (Klasyczny / V2). Domyślnie Klasyczny — dotychczasowy wygląd widgetów bez zmian.
+- V2 korzysta z tych samych ustawień: kolor i przezroczystość tła, logo/własna grafika, ikona wyjazdu, format 24h, kanał TV (4×2), język.
+
 ## 2.2.0 (versionCode 13) — 2026-12-17
 
 - Ręczne mecze dla obserwowanego klubu/reprezentacji (zakładka Mecze): uzupełnienie rozgrywek, których nie ma w darmowym API football-data.org (np. Puchar Króla, Superpuchar).
