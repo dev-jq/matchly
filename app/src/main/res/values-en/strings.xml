@@ -236,5 +236,5 @@
     <string name="matches_club_info">League and European matches are downloaded automatically. Add missing ones here, e.g. Copa del Rey or the Super Cup — they will appear in the widget, on Home and on the lock screen.</string>
     <string name="settings_widget_template">Widget template</string>
     <string name="settings_widget_template_classic">Classic</string>
-    <string name="settings_widget_template_v2">V2</string>
+    <string name="settings_widget_template_v2">Premium</string>
 </resources>

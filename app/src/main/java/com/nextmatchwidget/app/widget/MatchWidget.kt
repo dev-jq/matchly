@@ -288,6 +288,7 @@ internal fun formatTime(context: Context, time24h: String): String {
 
 // ═══ WIDGET 4x1 — Free ═══════════════════════════════════════
 class MatchWidget : GlanceAppWidget() {
+    override val sizeMode: androidx.glance.appwidget.SizeMode = androidx.glance.appwidget.SizeMode.Exact
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val result = MatchRepository(context).getNextMyTeamMatch()
         provideContent { if (WidgetTemplate.isV2(context)) Widget4x1V2(context, result) else Widget4x1(context, result) }
@@ -360,6 +361,7 @@ private fun MatchContent4x1(context: Context, match: com.nextmatchwidget.app.mod
 
 // ═══ WIDGET 2x1 — Small ══════════════════════════════════════
 class MatchWidgetSmall : GlanceAppWidget() {
+    override val sizeMode: androidx.glance.appwidget.SizeMode = androidx.glance.appwidget.SizeMode.Exact
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val result = MatchRepository(context).getNextMyTeamMatch()
         provideContent { if (WidgetTemplate.isV2(context)) Widget2x1V2(context, result) else Widget2x1(context, result) }
@@ -446,6 +448,7 @@ private fun SmallContent(context: Context, match: com.nextmatchwidget.app.model.
 
 // ═══ WIDGET 4x2 — Premium Large ══════════════════════════════
 class MatchWidgetLarge : GlanceAppWidget() {
+    override val sizeMode: androidx.glance.appwidget.SizeMode = androidx.glance.appwidget.SizeMode.Exact
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         val result = MatchRepository(context).getNextMyTeamMatch()
         provideContent { if (WidgetTemplate.isV2(context)) Widget4x2V2(context, result) else Widget4x2(context, result) }
