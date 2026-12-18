@@ -217,7 +217,7 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
                 MatchlySegmentedControl(
                     options = listOf(
                         MatchlyIcons.Widgets to stringResource(R.string.settings_widget_template_classic),
-                        MatchlyIcons.Star to stringResource(R.string.settings_widget_template_v2)
+                        MatchlyIcons.Premium to stringResource(R.string.settings_widget_template_v2)
                     ),
                     selectedIndex = if (widgetTemplate == com.nextmatchwidget.app.widget.WidgetTemplate.V2) 1 else 0,
                     onSelect = { index ->
