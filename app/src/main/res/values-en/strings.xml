@@ -292,4 +292,7 @@
     <string name="widgets_placed_default">look from settings</string>
     <string name="widget_cfg_logo_remove_sub">Back to the Matchly logo (for this team in all widgets)</string>
     <string name="widget_cfg_save">Save and refresh</string>
+    <string name="widget_cfg_refresh_now">Refresh now</string>
+    <string name="widget_cfg_refresh_done">Widgets refreshed</string>
+    <string name="widget_cfg_refresh_wait">Next refresh in %1$d min</string>
 </resources>

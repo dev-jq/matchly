@@ -292,4 +292,7 @@
     <string name="widgets_placed_default">wygląd z ustawień</string>
     <string name="widget_cfg_logo_remove_sub">Wraca logo Matchly (dotyczy tej drużyny we wszystkich widgetach)</string>
     <string name="widget_cfg_save">Zapisz i odśwież</string>
+    <string name="widget_cfg_refresh_now">Odśwież teraz</string>
+    <string name="widget_cfg_refresh_done">Widgety odświeżone</string>
+    <string name="widget_cfg_refresh_wait">Kolejne odświeżenie za %1$d min</string>
 </resources>

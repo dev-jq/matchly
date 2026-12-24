@@ -146,18 +146,6 @@ private fun V2Icon(res: Int, size: Dp, tint: ColorProvider) {
         modifier = GlanceModifier.width(size).height(size), colorFilter = ColorFilter.tint(tint))
 }
 
-/** Odświeżanie: mała ikona, większy obszar dotyku. */
-@Composable
-private fun V2Refresh(icon: Dp, touch: Dp, touchHeight: Dp = touch) {
-    Box(
-        modifier = GlanceModifier.width(touch).height(touchHeight).clickable(onClick = actionRunCallback<RefreshAction>()),
-        contentAlignment = Alignment.CenterEnd
-    ) {
-        Image(provider = ImageProvider(R.drawable.ic_refresh), contentDescription = "refresh",
-            modifier = GlanceModifier.width(icon).height(icon), colorFilter = ColorFilter.tint(V2TextSecondary))
-    }
-}
-
 @Composable
 private fun V2Divider() {
     Box(modifier = GlanceModifier.fillMaxWidth().height(1.dp).background(V2DividerColor)) {}
@@ -170,7 +158,7 @@ private fun V2Header(context: Context, match: Match, d: V2Dims, contentWidth: Dp
     val scale = fontScale(context)
     val roundText = round?.let { "  •  $it" }
     val roundWidth = roundText?.let { textWidth(it, d.headerSp, scale) } ?: 0.dp
-    val maxComp = fitChars(contentWidth - d.refreshTouch - roundWidth, d.headerSp, scale, bold = true)
+    val maxComp = fitChars(contentWidth - roundWidth, d.headerSp, scale, bold = true)
     Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(ellipsize(competition, maxComp), maxLines = 1,
             style = TextStyle(color = V2Gold, fontSize = d.headerSp.sp, fontWeight = FontWeight.Medium))
@@ -178,7 +166,6 @@ private fun V2Header(context: Context, match: Match, d: V2Dims, contentWidth: Dp
             Text(roundText, maxLines = 1, style = TextStyle(color = V2TextSecondary, fontSize = d.headerSp.sp))
         }
         Spacer(modifier = GlanceModifier.defaultWeight())
-        V2Refresh(d.refreshIcon, d.refreshTouch, touchHeight = d.refreshIcon + 8.dp)
     }
 }
 
@@ -310,7 +297,6 @@ private fun V2Message(context: Context, result: MatchResult, d: V2Dims) {
         Spacer(modifier = GlanceModifier.width(8.dp))
         Text(msg, maxLines = 2, style = TextStyle(color = V2TextSecondary, fontSize = d.dateSp.sp),
             modifier = GlanceModifier.defaultWeight())
-        V2Refresh(d.refreshIcon, d.refreshTouch)
     }
 }
 
@@ -335,8 +321,7 @@ private fun V2MainLayout(context: Context, result: MatchResult, d: V2Dims, size:
             val info = widgetTeamInfo(context, match)
             val showLogo = MatchPreferences.showLogo(context)
             val contentWidth = size.width - d.padH * 2
-            val textAreaWidth = contentWidth - (if (showLogo) d.logo + d.logoGap else 0.dp) -
-                (if (d.showHeader) 0.dp else d.refreshTouch)
+            val textAreaWidth = contentWidth - (if (showLogo) d.logo + d.logoGap else 0.dp)
 
             Column(modifier = GlanceModifier.fillMaxWidth()) {
                 if (d.showHeader) {
@@ -357,8 +342,6 @@ private fun V2MainLayout(context: Context, result: MatchResult, d: V2Dims, size:
                         Spacer(modifier = GlanceModifier.height(d.teamsDateGap))
                         V2When(context, match, d, textAreaWidth, showTv)
                     }
-                    // Bez nagłówka odświeżanie trafia do wiersza treści
-                    if (!d.showHeader) V2Refresh(d.refreshIcon, d.refreshTouch)
                 }
             }
         }
@@ -422,10 +405,9 @@ internal fun Widget2x1V2(context: Context, result: MatchResult) {
                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     V2Icon(R.drawable.ic_favorite_border, d.icon, V2Gold)
                     Spacer(modifier = GlanceModifier.width(4.dp))
-                    Text(ellipsize(info.myName, fitChars(contentWidth - d.icon - 4.dp - d.refreshTouch, mySp, scale, bold = true)),
+                    Text(ellipsize(info.myName, fitChars(contentWidth - d.icon - 4.dp, mySp, scale, bold = true)),
                         maxLines = 1, modifier = GlanceModifier.defaultWeight(),
                         style = TextStyle(color = V2Text, fontSize = mySp.sp, fontWeight = FontWeight.Bold))
-                    V2Refresh(d.refreshIcon - 2.dp, d.refreshTouch, touchHeight = d.refreshIcon + 6.dp)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("vs  ", maxLines = 1, style = TextStyle(color = V2TextSecondary, fontSize = d.dateSp.sp))

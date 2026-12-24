@@ -9,6 +9,7 @@ Wszystkie istotne zmiany w aplikacji Matchly.
 - Szablon wybierasz w Ustawieniach (Klasyczny / Premium). Domyślny jest Klasyczny, więc dotychczasowy wygląd się nie zmienia.
 - Każdy widget może mieć własne ustawienia: drużynę (obserwowaną albo własną), szablon, kolor tła, przezroczystość i grafikę drużyny (z możliwością usunięcia). Ekran ustawień otwiera się przy dodawaniu widgetu. Na Androidzie 12+ otworzysz go też, przytrzymując widget, a zawsze w Ustawieniach → Widgety na ekranie. Widgety dodane wcześniej działają jak dotąd.
 - Zapisanie ustawień widgetu (przycisk „Zapisz i odśwież”) przerysowuje widgety od razu. To samo dotyczy zmian w Ustawieniach i ręcznego odświeżenia.
+- Widgety nie mają już ikony odświeżania. Odświeżysz je przyciskiem „Odśwież teraz” na górze ustawień widgetu (przytrzymaj widget → Edytuj). W wersji darmowej działa to najwyżej co 10 minut.
 - Po meczu przez 12 godzin widget pokazuje wynik. W szablonie klasycznym to „ZAKOŃCZONY 2:1”.
 
 **Drużyny i mecze**

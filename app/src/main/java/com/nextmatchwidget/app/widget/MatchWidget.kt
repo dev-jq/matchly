@@ -366,10 +366,6 @@ private fun MatchContent4x1(context: Context, match: com.nextmatchwidget.app.mod
                 MatchStatusText(match.status, match.utcDate, context, 11.sp, scoreSuffix(match))
             }
         }
-        Box(modifier = GlanceModifier.width(26.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
-            Image(provider = ImageProvider(R.drawable.ic_refresh), contentDescription = "refresh",
-                modifier = GlanceModifier.width(16.dp).height(16.dp).clickable(onClick = actionRunCallback<RefreshAction>()))
-        }
     }
 }
 
@@ -432,8 +428,6 @@ private fun SmallInfoRow(message: String) {
     Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         Text(message, style = TextStyle(color = GrayGlance, fontSize = 11.sp),
             modifier = GlanceModifier.defaultWeight())
-        Image(provider = ImageProvider(R.drawable.ic_refresh), contentDescription = "refresh",
-            modifier = GlanceModifier.width(14.dp).height(14.dp).clickable(onClick = actionRunCallback<RefreshAction>()))
     }
 }
 
@@ -462,10 +456,6 @@ private fun SmallContent(context: Context, match: com.nextmatchwidget.app.model.
             Row(verticalAlignment = Alignment.CenterVertically) {
                 MatchStatusTextShort(match.status, match.utcDate, context, scoreSuffix(match))
             }
-        }
-        Box(modifier = GlanceModifier.width(22.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
-            Image(provider = ImageProvider(R.drawable.ic_refresh), contentDescription = "refresh",
-                modifier = GlanceModifier.width(14.dp).height(14.dp).clickable(onClick = actionRunCallback<RefreshAction>()))
         }
     }
 }
@@ -553,9 +543,6 @@ private fun Widget4x2(context: Context, result: MatchResult) {
                 if (roundInfo != null) Text("  •  $roundInfo", style = TextStyle(color = GoldBorder, fontSize = 9.sp))
                 Spacer(modifier = GlanceModifier.width(6.dp))
                 Box(modifier = GlanceModifier.defaultWeight().height(if (showLogo) 1.dp else 0.dp).background(GoldBorder)) {}
-                Spacer(modifier = GlanceModifier.width(8.dp))
-                Image(provider = ImageProvider(R.drawable.ic_refresh), contentDescription = "refresh",
-                    modifier = GlanceModifier.width(14.dp).height(14.dp).clickable(onClick = actionRunCallback<RefreshAction>()))
             }
 
             Spacer(modifier = GlanceModifier.height(8.dp))
@@ -739,6 +726,23 @@ private fun MatchStatusTextShort(
 }
 
 // Refresh — czyści cache i aktualizuje wszystkie 3 widgety
+/**
+ * Ręczne odświeżenie (od 2.3.0 z ustawień widgetu: przytrzymaj → Edytuj → Odśwież teraz).
+ * Free: najwyżej co 10 minut. Zwraca liczbę minut do odczekania albo 0, gdy odświeżono.
+ */
+internal suspend fun manualRefresh(context: Context): Long {
+    val prefs = context.getSharedPreferences("widget_refresh", Context.MODE_PRIVATE)
+    val now = System.currentTimeMillis()
+    val cooldownMs = if (MatchPreferences.isPremium(context)) 0L else 10 * 60 * 1000L
+    val since = now - prefs.getLong("last_manual_refresh", 0L)
+    if (since < cooldownMs) return ((cooldownMs - since) / 60000) + 1
+    prefs.edit().putLong("last_manual_refresh", now).apply()
+    MatchRepository.requestRefresh(context)
+    refreshAllMatchWidgets(context)
+    return 0L
+}
+
+/** Akcja ze starszych wersji widgetu (ikona odświeżania) — zostaje, gdyby launcher miał zapamiętany stary widok. */
 class RefreshAction : ActionCallback {
     override suspend fun onAction(
         context: Context, glanceId: GlanceId, parameters: ActionParameters
@@ -783,8 +787,6 @@ private fun InfoMessage(icon: String, message: String) {
         //Spacer(modifier = GlanceModifier.width(8.dp))
         Text(message, style = TextStyle(color = GrayGlance, fontSize = 12.sp),
             modifier = GlanceModifier.defaultWeight())
-        Image(provider = ImageProvider(R.drawable.ic_refresh), contentDescription = "refresh",
-            modifier = GlanceModifier.width(16.dp).height(16.dp).clickable(onClick = actionRunCallback<RefreshAction>()))
     }
 }
 

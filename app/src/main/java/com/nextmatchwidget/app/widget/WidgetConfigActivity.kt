@@ -163,6 +163,29 @@ private fun WidgetConfigScreen(appWidgetId: Int, onDone: () -> Unit, onCancel: (
                 color = MatchlyColors.TextSecondary)
         }
 
+        // ── Odśwież teraz (zamiast ikony w widgecie) ──
+        item {
+            MatchlySecondaryButton(
+                text = stringResource(R.string.widget_cfg_refresh_now),
+                icon = MatchlyIcons.Refresh,
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    scope.launch {
+                        val wait = manualRefresh(context)
+                        if (wait > 0) {
+                            android.widget.Toast.makeText(context,
+                                context.getString(R.string.widget_cfg_refresh_wait, wait.toInt()),
+                                android.widget.Toast.LENGTH_SHORT).show()
+                        } else {
+                            android.widget.Toast.makeText(context, R.string.widget_cfg_refresh_done,
+                                android.widget.Toast.LENGTH_SHORT).show()
+                            onDone()
+                        }
+                    }
+                }
+            )
+        }
+
         // ── Drużyna ──
         item {
             MatchlySectionTitle(stringResource(R.string.widget_cfg_team), icon = MatchlyIcons.FavoriteFilled)
