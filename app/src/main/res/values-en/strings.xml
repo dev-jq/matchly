@@ -291,4 +291,5 @@
     <string name="widgets_placed_own">own look</string>
     <string name="widgets_placed_default">look from settings</string>
     <string name="widget_cfg_logo_remove_sub">Back to the Matchly logo (for this team in all widgets)</string>
+    <string name="widget_cfg_save">Save and refresh</string>
 </resources>

@@ -297,8 +297,9 @@ class MatchWidget : GlanceAppWidget() {
         val env = WidgetEnv.load(context, id)
         val result = MatchRepository(context).getNextMatch(env.teamId, env.teamType)
         provideContent {
-            CompositionLocalProvider(LocalWidgetEnv provides env) {
-                if (env.isV2) Widget4x1V2(context, result) else Widget4x1(context, result)
+            val (e, r) = rememberWidgetData(context, id, env, result)
+            CompositionLocalProvider(LocalWidgetEnv provides e) {
+                if (e.isV2) Widget4x1V2(context, r) else Widget4x1(context, r)
             }
         }
     }
@@ -379,8 +380,9 @@ class MatchWidgetSmall : GlanceAppWidget() {
         val env = WidgetEnv.load(context, id)
         val result = MatchRepository(context).getNextMatch(env.teamId, env.teamType)
         provideContent {
-            CompositionLocalProvider(LocalWidgetEnv provides env) {
-                if (env.isV2) Widget2x1V2(context, result) else Widget2x1(context, result)
+            val (e, r) = rememberWidgetData(context, id, env, result)
+            CompositionLocalProvider(LocalWidgetEnv provides e) {
+                if (e.isV2) Widget2x1V2(context, r) else Widget2x1(context, r)
             }
         }
     }
@@ -475,8 +477,9 @@ class MatchWidgetLarge : GlanceAppWidget() {
         val env = WidgetEnv.load(context, id)
         val result = MatchRepository(context).getNextMatch(env.teamId, env.teamType)
         provideContent {
-            CompositionLocalProvider(LocalWidgetEnv provides env) {
-                if (env.isV2) Widget4x2V2(context, result) else Widget4x2(context, result)
+            val (e, r) = rememberWidgetData(context, id, env, result)
+            CompositionLocalProvider(LocalWidgetEnv provides e) {
+                if (e.isV2) Widget4x2V2(context, r) else Widget4x2(context, r)
             }
         }
     }
@@ -769,9 +772,7 @@ class RefreshAction : ActionCallback {
             .apply()
 
         MatchRepository.requestRefresh(context)
-        MatchWidget().updateAll(context)
-        MatchWidgetSmall().updateAll(context)
-        MatchWidgetLarge().updateAll(context)
+        refreshAllMatchWidgets(context)
     }
 }
 

@@ -291,4 +291,5 @@
     <string name="widgets_placed_own">własny wygląd</string>
     <string name="widgets_placed_default">wygląd z ustawień</string>
     <string name="widget_cfg_logo_remove_sub">Wraca logo Matchly (dotyczy tej drużyny we wszystkich widgetach)</string>
+    <string name="widget_cfg_save">Zapisz i odśwież</string>
 </resources>

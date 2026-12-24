@@ -295,8 +295,8 @@ private fun WidgetConfigScreen(appWidgetId: Int, onDone: () -> Unit, onCancel: (
         item {
             Spacer(Modifier.height(MatchlySpacing.xs))
             MatchlyPrimaryButton(
-                text = stringResource(R.string.common_save),
-                icon = MatchlyIcons.Check,
+                text = stringResource(R.string.widget_cfg_save),
+                icon = MatchlyIcons.Refresh,
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     WidgetConfigStore.save(
@@ -304,11 +304,7 @@ private fun WidgetConfigScreen(appWidgetId: Int, onDone: () -> Unit, onCancel: (
                         WidgetConfig(teamId, teamType, template, bgColor, transparency)
                     )
                     scope.launch {
-                        try {
-                            MatchWidget().updateAll(context)
-                            MatchWidgetSmall().updateAll(context)
-                            MatchWidgetLarge().updateAll(context)
-                        } catch (e: Exception) { }
+                        try { refreshAllMatchWidgets(context) } catch (e: Exception) { }
                         onDone()
                     }
                 }

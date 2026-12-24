@@ -1,5 +1,10 @@
 package com.nextmatchwidget.app.ui.screens
 
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -104,8 +109,12 @@ fun HomeScreen(
         upcoming = try { MatchRepository(context).upcomingMatches(favoriteTeam.id, favoriteTeam.type, 5) } catch (e: Exception) { emptyList() }
     }
 
-    // Następny mecz własnej drużyny (lokalny terminarz)
-    val customTeam = customTeams.firstOrNull()
+    // Własne drużyny (lokalne terminarze) — przewijane w karcie, gdy jest ich kilka
+    val scheduleTeams = customTeams.filter {
+        !(favoriteTeam?.type == com.nextmatchwidget.app.data.TeamType.CUSTOM && it.id == favoriteTeam.id)
+    }
+    var customIndex by remember { androidx.compose.runtime.mutableIntStateOf(0) }
+    val customTeam = scheduleTeams.getOrNull(customIndex.coerceIn(0, (scheduleTeams.size - 1).coerceAtLeast(0)))
     val customNext = remember(customTeam?.id) {
         customTeam?.let { team ->
             val today = SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
@@ -191,10 +200,28 @@ fun HomeScreen(
                             onAction = onAddCustomTeam
                         )
                     } else {
-                        TeamTitle(customTeam.name, customTeam.league)
-                        Spacer(Modifier.weight(1f))
-                        if (customNext != null) NextMatchBlock(customNext)
-                        else SmallNote(stringResource(R.string.home_no_matches))
+                        val count = scheduleTeams.size
+                        Column(
+                            Modifier.weight(1f).fillMaxWidth().pointerInput(count) {
+                                var total = 0f
+                                detectHorizontalDragGestures(
+                                    onDragEnd = {
+                                        if (total < -40f) customIndex = (customIndex + 1) % count
+                                        else if (total > 40f) customIndex = (customIndex - 1 + count) % count
+                                        total = 0f
+                                    },
+                                    onDragCancel = { total = 0f }
+                                ) { _, dragAmount -> total += dragAmount }
+                            }
+                        ) {
+                            TeamTitle(customTeam.name, customTeam.league)
+                            Spacer(Modifier.weight(1f))
+                            if (customNext != null) NextMatchBlock(customNext)
+                            else SmallNote(stringResource(R.string.home_no_matches))
+                        }
+                        if (count > 1) {
+                            PageDots(count, customIndex.coerceIn(0, count - 1)) { customIndex = it }
+                        }
                     }
                 }
             }
@@ -285,6 +312,31 @@ private fun TeamTitle(name: String, subtitle: String) {
     if (subtitle.isNotBlank()) {
         Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MatchlyColors.TextSecondary,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Kropki przełączania drużyn (dotknięcie = wybór). */
+@Composable
+private fun PageDots(count: Int, selected: Int, onSelect: (Int) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(top = MatchlySpacing.xs),
+        horizontalArrangement = Arrangement.Center
+    ) {
+        repeat(count) { i ->
+            Box(
+                modifier = Modifier
+                    .size(24.dp)
+                    .clickable(role = androidx.compose.ui.semantics.Role.Tab) { onSelect(i) },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    Modifier
+                        .size(if (i == selected) 8.dp else 6.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .background(if (i == selected) MatchlyColors.Gold else MatchlyColors.Border)
+                )
+            }
+        }
     }
 }
 

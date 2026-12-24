@@ -22,9 +22,5 @@ object WidgetTemplate {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(KEY, template).apply()
 
     /** Przerysowuje wszystkie widgety (po zmianie szablonu). */
-    suspend fun updateAllWidgets(context: Context) {
-        MatchWidget().updateAll(context)
-        MatchWidgetSmall().updateAll(context)
-        MatchWidgetLarge().updateAll(context)
-    }
+    suspend fun updateAllWidgets(context: Context) = refreshAllMatchWidgets(context)
 }
