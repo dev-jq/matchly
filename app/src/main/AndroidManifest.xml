@@ -24,6 +24,17 @@
             </intent-filter>
         </activity>
 
+        <!-- Ustawienia pojedynczego widgetu (2.3.0) -->
+        <activity
+            android:name=".widget.WidgetConfigActivity"
+            android:exported="true"
+            android:label="@string/widget_cfg_title"
+            android:theme="@style/Theme.NextMatchWidget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <receiver
             android:name=".widget.MatchWidgetReceiver"
             android:exported="true">

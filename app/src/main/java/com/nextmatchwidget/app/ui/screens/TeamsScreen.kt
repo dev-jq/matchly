@@ -70,6 +70,7 @@ fun TeamsScreen(
 ) {
     val context = LocalContext.current
     val isPremium = MatchPreferences.isPremium(context)
+    val customLimit = MatchPreferences.maxCustomTeams(context)   // Free 1, Premium 5
     var searchQuery by remember { mutableStateOf("") }
     var showPremiumDialog by remember { mutableStateOf(false) }
     var pendingTeamToSelect by remember { mutableStateOf<Team?>(null) }
@@ -119,11 +120,13 @@ fun TeamsScreen(
     if (showPremiumDialog) {
         MatchlyDialog(
             title = stringResource(R.string.team_form_add_title),
-            icon = MatchlyIcons.Info,
-            message = stringResource(R.string.teams_limit_msg),
+            icon = MatchlyIcons.Premium,
+            message = if (isPremium) stringResource(R.string.teams_limit_msg_premium, customLimit)
+                else stringResource(R.string.teams_limit_msg),
             onDismissRequest = { showPremiumDialog = false },
-            confirmText = stringResource(R.string.common_ok),
-            onConfirm = { showPremiumDialog = false }
+            dismissText = stringResource(R.string.common_ok),
+            confirmText = if (!isPremium) stringResource(R.string.more_premium) else null,
+            onConfirm = if (!isPremium) ({ showPremiumDialog = false; onNavigateToPremium() }) else null
         )
     }
 
@@ -167,8 +170,9 @@ fun TeamsScreen(
             onDismiss = { showAddCustomDialog = false },
             onTeamAdded = { team ->
                 showAddCustomDialog = false
-                if (customTeams.isNotEmpty()) showPremiumDialog = true
-                else { onCustomTeamAdded(team); onTeamSelected(team) }
+                // Nowa własna drużyna nie zastępuje obserwowanej (zostaje nią tylko, gdy żadnej nie ma)
+                if (customTeams.size >= customLimit) showPremiumDialog = true
+                else onCustomTeamAdded(team)
             })
     }
 
@@ -268,7 +272,13 @@ fun TeamsScreen(
             }
 
             // Moje drużyny
-            item { MatchlySectionTitle(stringResource(R.string.teams_section_mine), icon = MatchlyIcons.Teams) }
+            item {
+                MatchlySectionTitle(
+                    "${stringResource(R.string.teams_section_mine)} (${customTeams.size}/$customLimit)",
+                    icon = MatchlyIcons.Teams,
+                    action = { if (isPremium) MatchlyPremiumBadge(stringResource(R.string.badge_premium)) }
+                )
+            }
             if (filteredCustom.isEmpty()) {
                 item { SectionNote(stringResource(R.string.teams_mine_empty)) }
             } else {
@@ -322,7 +332,7 @@ fun TeamsScreen(
         }
 
         FloatingActionButton(
-            onClick = { showAddCustomDialog = true },
+            onClick = { if (customTeams.size >= customLimit) showPremiumDialog = true else showAddCustomDialog = true },
             containerColor = MatchlyColors.Gold,
             contentColor = MatchlyColors.OnGold,
             shape = CircleShape,

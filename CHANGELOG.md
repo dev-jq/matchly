@@ -4,10 +4,21 @@ Wszystkie istotne zmiany w aplikacji Matchly.
 
 ## 2.3.0 (versionCode 14) — w testach (branch `feature/widget-v2`)
 
-- Nowy szablon widgetów „Premium” dla 4×1, 2×1 i 4×2: nagłówek z rozgrywkami i kolejką, linia oddzielająca, herb/logo, „♡ drużyna – rywal” z pogrubioną drużyną, data z ikoną kalendarza i złota „pigułka” z godziną; statusy (na żywo, przerwa, koniec z wynikiem, przełożony) jako pigułki.
-- Wybór szablonu w Ustawieniach → Wygląd widgetu (Klasyczny / Premium). Domyślnie Klasyczny — dotychczasowy wygląd widgetów bez zmian.
-- Szablon Premium korzysta z tych samych ustawień: kolor i przezroczystość tła, logo/własna grafika, ikona wyjazdu, format 24h, kanał TV (4×2), język.
-- Szablon Premium jest responsywny: wymiary liczone z faktycznego rozmiaru widgetu (wariant pełny / kompaktowy / bez nagłówka na bardzo niskich ekranach), kontrolowane skracanie długich nazw, krótka data przy wąskim widgecie; herb, data i godzina zawsze w całości. Większy obszar dotyku przycisku odświeżania.
+**Widgety**
+- Nowy szablon widgetów „Premium” dla 4×1, 2×1 i 4×2. Ma nagłówek z rozgrywkami i kolejką, herb, „♡ drużyna – rywal”, datę i złotą pigułkę z godziną. Statusy meczu też są pokazane jako pigułki. Układ dopasowuje się do rozmiaru widgetu (wariant pełny, kompaktowy albo bez nagłówka). Długie nazwy są skracane, a data przy wąskim widgecie ma krótszą formę.
+- Szablon wybierasz w Ustawieniach (Klasyczny / Premium). Domyślny jest Klasyczny, więc dotychczasowy wygląd się nie zmienia.
+- Każdy widget może mieć własne ustawienia: drużynę (obserwowaną albo własną), szablon, kolor tła, przezroczystość i grafikę drużyny. Ekran ustawień otwiera się przy dodawaniu widgetu. Na Androidzie 12+ otworzysz go też, przytrzymując widget, a zawsze w Ustawieniach → Widgety na ekranie. Widgety dodane wcześniej działają jak dotąd.
+- Po meczu przez 12 godzin widget pokazuje wynik. W szablonie klasycznym to „ZAKOŃCZONY 2:1”.
+
+**Drużyny i mecze**
+- Limit własnych drużyn: 1 w wersji darmowej, 5 w Premium. Licznik jest widoczny przy „Moje drużyny (x/limit)”. Dodanie własnej drużyny nie zastępuje już obserwowanej.
+- Na ekranie Start jest lista najbliższych meczów obserwowanej drużyny. Mecze z tej listy i z zakładki Mecze dodasz do kalendarza.
+- Terminarz zaimportujesz z pliku .ics (zakładka Mecze). Pomijane są mecze przeszłe, powtórzone, bez godziny i ponad limit.
+
+**Powiadomienia i dane**
+- Przypomnienie przed meczem obserwowanej i własnych drużyn. Do wyboru: wyłączone, 15 min, 1 godz., 3 godz. albo dzień wcześniej. Domyślnie 1 godz.
+- Kopia zapasowa: zapis do pliku i wczytanie drużyn, meczów dodanych ręcznie, ustawień i grafik. Plik nie zawiera stanu Premium ani ustawień konkretnych widgetów.
+- Mniej zapytań do API: zamiast trzech jest jedno zapytanie o mecze z przedziału dat. Wspólny cache drużyny jest ważny 2 min podczas meczu, 15 min w dniu meczu i 60 min w pozostałe dni. Ręczne odświeżenie go pomija, a dane offline zostają.
 
 ## 2.2.0 (versionCode 13) — 2026-12-17
 

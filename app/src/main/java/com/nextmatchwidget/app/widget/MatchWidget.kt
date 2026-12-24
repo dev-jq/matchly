@@ -2,6 +2,7 @@ package com.nextmatchwidget.app.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -169,13 +170,14 @@ internal fun getMatchTeamInfo(
     context: Context,
     homeTeam: String,
     awayTeam: String,
-    competition: String = ""
+    competition: String = "",
+    teamId: Int = loadTeamId(context),
+    teamType: TeamType = loadTeamType(context)
 ): MatchTeamInfo {
-    val teamId = loadTeamId(context)
     if (teamId == -1) return MatchTeamInfo(homeTeam, awayTeam, true)
 
     // ── Custom drużyna
-    if (loadTeamType(context) == TeamType.CUSTOM) {
+    if (teamType == TeamType.CUSTOM) {
         val customTeams = loadCustomTeams(context)
         val myCustomTeam = customTeams.find { it.id == teamId }
         if (myCustomTeam != null) {
@@ -260,19 +262,21 @@ internal fun getMatchTeamInfo(
     }
 }
 
-internal fun widgetBg(context: Context): ColorProvider {
+internal fun widgetBg(context: Context, env: WidgetEnv? = null): ColorProvider {
     val isPremium = MatchPreferences.isPremium(context)
+    // Ustawienia widgetu (2.3.0) mają pierwszeństwo przed globalnymi
+    val transparency = env?.transparency ?: MatchPreferences.bgTransparency(context)
     return if (isPremium) {
         // Premium: własny kolor z ustawień
-        val color = MatchPreferences.getWidgetBgColor(context)
-        val alpha = (MatchPreferences.bgTransparency(context) * 255).toInt().coerceIn(50, 255)
+        val color = env?.bgColor ?: MatchPreferences.getWidgetBgColor(context)
+        val alpha = (transparency * 255).toInt().coerceIn(50, 255)
         val r = android.graphics.Color.red(color)
         val g = android.graphics.Color.green(color)
         val b = android.graphics.Color.blue(color)
         ColorProvider(Color(android.graphics.Color.argb(alpha, r, g, b)))
     } else {
         // Free: stały granat z przezroczystością
-        val alpha = (MatchPreferences.bgTransparency(context) * 220).toInt().coerceIn(50, 220)
+        val alpha = (transparency * 220).toInt().coerceIn(50, 220)
         ColorProvider(Color(android.graphics.Color.argb(alpha, 0x0D, 0x0D, 0x2B)))
     }
 }
@@ -290,17 +294,26 @@ internal fun formatTime(context: Context, time24h: String): String {
 class MatchWidget : GlanceAppWidget() {
     override val sizeMode: androidx.glance.appwidget.SizeMode = androidx.glance.appwidget.SizeMode.Exact
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val result = MatchRepository(context).getNextMyTeamMatch()
-        provideContent { if (WidgetTemplate.isV2(context)) Widget4x1V2(context, result) else Widget4x1(context, result) }
+        val env = WidgetEnv.load(context, id)
+        val result = MatchRepository(context).getNextMatch(env.teamId, env.teamType)
+        provideContent {
+            CompositionLocalProvider(LocalWidgetEnv provides env) {
+                if (env.isV2) Widget4x1V2(context, result) else Widget4x1(context, result)
+            }
+        }
     }
 }
 class MatchWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = MatchWidget()
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        appWidgetIds.forEach { com.nextmatchwidget.app.data.WidgetConfigStore.delete(context, it) }
+    }
 }
 
 @Composable
 private fun Widget4x1(context: Context, result: MatchResult) {
-    Box(modifier = GlanceModifier.fillMaxSize().background(widgetBg(context))
+    Box(modifier = GlanceModifier.fillMaxSize().background(widgetBackground(context))
         .cornerRadius(16.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.CenterStart) {
         when (result) {
@@ -334,7 +347,7 @@ private fun Widget4x1(context: Context, result: MatchResult) {
 
 @Composable
 private fun MatchContent4x1(context: Context, match: com.nextmatchwidget.app.model.Match, showLogo: Boolean) {
-    val info = getMatchTeamInfo(context, match.homeTeam, match.awayTeam, match.competition)
+    val info = widgetTeamInfo(context, match)
     Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         if (showLogo) {
             Image(provider = ImageProvider(R.drawable.matchly_logo), contentDescription = "logo",
@@ -349,7 +362,7 @@ private fun MatchContent4x1(context: Context, match: com.nextmatchwidget.app.mod
             TeamsRow(context, info, 13.sp, 12.sp, 11.sp)
             Spacer(modifier = GlanceModifier.height(3.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MatchStatusText(match.status, match.utcDate, context, 11.sp)
+                MatchStatusText(match.status, match.utcDate, context, 11.sp, scoreSuffix(match))
             }
         }
         Box(modifier = GlanceModifier.width(26.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
@@ -363,17 +376,26 @@ private fun MatchContent4x1(context: Context, match: com.nextmatchwidget.app.mod
 class MatchWidgetSmall : GlanceAppWidget() {
     override val sizeMode: androidx.glance.appwidget.SizeMode = androidx.glance.appwidget.SizeMode.Exact
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val result = MatchRepository(context).getNextMyTeamMatch()
-        provideContent { if (WidgetTemplate.isV2(context)) Widget2x1V2(context, result) else Widget2x1(context, result) }
+        val env = WidgetEnv.load(context, id)
+        val result = MatchRepository(context).getNextMatch(env.teamId, env.teamType)
+        provideContent {
+            CompositionLocalProvider(LocalWidgetEnv provides env) {
+                if (env.isV2) Widget2x1V2(context, result) else Widget2x1(context, result)
+            }
+        }
     }
 }
 class MatchWidgetSmallReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = MatchWidgetSmall()
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        appWidgetIds.forEach { com.nextmatchwidget.app.data.WidgetConfigStore.delete(context, it) }
+    }
 }
 
 @Composable
 private fun Widget2x1(context: Context, result: MatchResult) {
-    Box(modifier = GlanceModifier.fillMaxSize().background(widgetBg(context))
+    Box(modifier = GlanceModifier.fillMaxSize().background(widgetBackground(context))
         .cornerRadius(14.dp).padding(horizontal = 12.dp, vertical = 8.dp),
         contentAlignment = Alignment.CenterStart) {
         when (result) {
@@ -416,7 +438,7 @@ private fun SmallInfoRow(message: String) {
 // Układ Small: Wiersz 1 ♡ MójTeam (+ikona wyjazdu), Wiersz 2 vs Rywal, Wiersz 3 status/data
 @Composable
 private fun SmallContent(context: Context, match: com.nextmatchwidget.app.model.Match) {
-    val info = getMatchTeamInfo(context, match.homeTeam, match.awayTeam, match.competition)
+    val info = widgetTeamInfo(context, match)
     Row(modifier = GlanceModifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = GlanceModifier.defaultWeight()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -436,7 +458,7 @@ private fun SmallContent(context: Context, match: com.nextmatchwidget.app.model.
             }
             Spacer(modifier = GlanceModifier.height(3.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                MatchStatusTextShort(match.status, match.utcDate, context)
+                MatchStatusTextShort(match.status, match.utcDate, context, scoreSuffix(match))
             }
         }
         Box(modifier = GlanceModifier.width(22.dp).fillMaxHeight(), contentAlignment = Alignment.TopCenter) {
@@ -450,12 +472,21 @@ private fun SmallContent(context: Context, match: com.nextmatchwidget.app.model.
 class MatchWidgetLarge : GlanceAppWidget() {
     override val sizeMode: androidx.glance.appwidget.SizeMode = androidx.glance.appwidget.SizeMode.Exact
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val result = MatchRepository(context).getNextMyTeamMatch()
-        provideContent { if (WidgetTemplate.isV2(context)) Widget4x2V2(context, result) else Widget4x2(context, result) }
+        val env = WidgetEnv.load(context, id)
+        val result = MatchRepository(context).getNextMatch(env.teamId, env.teamType)
+        provideContent {
+            CompositionLocalProvider(LocalWidgetEnv provides env) {
+                if (env.isV2) Widget4x2V2(context, result) else Widget4x2(context, result)
+            }
+        }
     }
 }
 class MatchWidgetLargeReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = MatchWidgetLarge()
+    override fun onDeleted(context: Context, appWidgetIds: IntArray) {
+        super.onDeleted(context, appWidgetIds)
+        appWidgetIds.forEach { com.nextmatchwidget.app.data.WidgetConfigStore.delete(context, it) }
+    }
 }
 
 @Composable
@@ -465,7 +496,7 @@ private fun Widget4x2(context: Context, result: MatchResult) {
     val logoWidth = 38.dp
     val logoGap = 8.dp
 
-    Box(modifier = GlanceModifier.fillMaxSize().background(widgetBg(context))
+    Box(modifier = GlanceModifier.fillMaxSize().background(widgetBackground(context))
         .cornerRadius(16.dp).padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.TopStart) {
 
@@ -499,7 +530,7 @@ private fun Widget4x2(context: Context, result: MatchResult) {
         }
 
         val lang = MatchPreferences.appLanguage(context)
-        val info = getMatchTeamInfo(context, match.homeTeam, match.awayTeam, match.competition)
+        val info = widgetTeamInfo(context, match)
         val tvChannel = getPolishTvChannel(match.competition)
         val competition = translateCompetition(match.competition, lang)
         val roundInfo: String? = when {
@@ -529,7 +560,7 @@ private fun Widget4x2(context: Context, result: MatchResult) {
             // Linia 1: Logo + Drużyny
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (showLogo) {
-                    val customLogoPath = MatchPreferences.getCustomLogoUri(context, loadTeamId(context))
+                    val customLogoPath = MatchPreferences.getCustomLogoUri(context, widgetTeamId(context))
                     val logoProvider = customLogoPath?.let {
                         try { android.graphics.BitmapFactory.decodeFile(it)?.let { bm -> ImageProvider(bm) } }
                         catch (e: Exception) { null }
@@ -546,7 +577,7 @@ private fun Widget4x2(context: Context, result: MatchResult) {
                     TeamsRow(context, info, 14.sp, 13.sp, 12.sp)
                     Spacer(modifier = GlanceModifier.height(3.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        MatchStatusText(match.status, match.utcDate, context, 11.sp)
+                        MatchStatusText(match.status, match.utcDate, context, 11.sp, scoreSuffix(match))
                         if (showTv && match.status != MatchStatus.LIVE &&
                             match.status != MatchStatus.PAUSED && !isMatchLiveByTime(match.utcDate))
                             Text("  •  $tvChannel", style = TextStyle(color = GrayGlance, fontSize = 10.sp))
@@ -609,25 +640,29 @@ private fun TeamsRow(
     }
 }
 
+private fun scoreSuffix(match: com.nextmatchwidget.app.model.Match): String =
+    if (match.homeScore != null && match.awayScore != null) " ${match.homeScore}:${match.awayScore}" else ""
+
 // Status meczu z tłumaczeniem PL/EN
 @Composable
 private fun MatchStatusText(
     status: MatchStatus,
     utcDate: String,
     context: Context,
-    fontSize: androidx.compose.ui.unit.TextUnit
+    fontSize: androidx.compose.ui.unit.TextUnit,
+    score: String = ""
 ) {
     val en = isEn(context)
     when {
         status == MatchStatus.PAUSED ->
             Text(if (en) "⏸ HALF TIME" else "⏸ PRZERWA",
                 style = TextStyle(color = OrangeGlance, fontSize = fontSize, fontWeight = FontWeight.Bold))
-        status == MatchStatus.LIVE || isMatchLiveByTime(utcDate) ->
-            Text("🟢 LIVE",
-                style = TextStyle(color = GreenGlance, fontSize = fontSize, fontWeight = FontWeight.Bold))
         status == MatchStatus.FINISHED ->
-            Text(if (en) "⚫ FINISHED" else "⚫ ZAKONCZONY",
+            Text((if (en) "⚫ FINISHED" else "⚫ ZAKONCZONY") + score,
                 style = TextStyle(color = FinishedGray, fontSize = fontSize))
+        status == MatchStatus.LIVE || (status == MatchStatus.SCHEDULED && isMatchLiveByTime(utcDate)) ->
+            Text("🟢 LIVE$score",
+                style = TextStyle(color = GreenGlance, fontSize = fontSize, fontWeight = FontWeight.Bold))
         status == MatchStatus.POSTPONED ->
             Text(if (en) "⚠️ POSTPONED" else "⚠️ PRZELOZONY",
                 style = TextStyle(color = OrangeGlance, fontSize = fontSize))
@@ -649,19 +684,20 @@ private fun MatchStatusText(
 private fun MatchStatusTextShort(
     status: MatchStatus,
     utcDate: String,
-    context: Context
+    context: Context,
+    score: String = ""
 ) {
     val en = isEn(context)
     when {
         status == MatchStatus.PAUSED ->
             Text(if (en) "⏸ HALF TIME" else "⏸ PRZERWA",
                 style = TextStyle(color = OrangeGlance, fontSize = 10.sp, fontWeight = FontWeight.Bold))
-        status == MatchStatus.LIVE || isMatchLiveByTime(utcDate) ->
-            Text("🟢 LIVE",
-                style = TextStyle(color = GreenGlance, fontSize = 10.sp, fontWeight = FontWeight.Bold))
         status == MatchStatus.FINISHED ->
-            Text(if (en) "⚫ FINISHED" else "⚫ ZAKONCZONY",
+            Text((if (en) "⚫ FINISHED" else "⚫ ZAKONCZONY") + score,
                 style = TextStyle(color = FinishedGray, fontSize = 10.sp))
+        status == MatchStatus.LIVE || (status == MatchStatus.SCHEDULED && isMatchLiveByTime(utcDate)) ->
+            Text("🟢 LIVE$score",
+                style = TextStyle(color = GreenGlance, fontSize = 10.sp, fontWeight = FontWeight.Bold))
         status == MatchStatus.POSTPONED ->
             Text(if (en) "⚠️ POSTPONED" else "⚠️ PRZELOZONY",
                 style = TextStyle(color = OrangeGlance, fontSize = 10.sp))
@@ -732,7 +768,7 @@ class RefreshAction : ActionCallback {
             .remove("throttled_until")
             .apply()
 
-        MatchRepository(context).clearCache()
+        MatchRepository.requestRefresh(context)
         MatchWidget().updateAll(context)
         MatchWidgetSmall().updateAll(context)
         MatchWidgetLarge().updateAll(context)

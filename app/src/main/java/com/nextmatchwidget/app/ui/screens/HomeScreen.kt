@@ -55,7 +55,14 @@ import java.util.TimeZone
 // Ekran główny (Matchly 2.0).
 
 /** Następny mecz w formie gotowej do wyświetlenia. */
-private data class NextMatchInfo(val opponent: String, val isHome: Boolean, val date: String, val time: String)
+private data class NextMatchInfo(
+    val opponent: String,
+    val isHome: Boolean,
+    val date: String,
+    val time: String,
+    val score: String? = null,     // wynik: zakończony (do 12 h) lub trwający mecz
+    val live: Boolean = false,
+)
 
 private sealed interface NextMatchState {
     data object Loading : NextMatchState
@@ -82,6 +89,7 @@ fun HomeScreen(
 
     // Następny mecz obserwowanej drużyny — to samo źródło i cache co widget
     var favoriteState by remember(favoriteTeam?.id) { mutableStateOf<NextMatchState>(NextMatchState.Loading) }
+    var upcoming by remember(favoriteTeam?.id) { mutableStateOf<List<com.nextmatchwidget.app.model.Match>>(emptyList()) }
     LaunchedEffect(favoriteTeam?.id) {
         if (favoriteTeam == null) return@LaunchedEffect
         favoriteState = try {
@@ -92,6 +100,8 @@ fun HomeScreen(
                 else -> NextMatchState.None
             }
         } catch (e: Exception) { NextMatchState.None }
+        // Kilka najbliższych meczów — z cache (bez dodatkowych zapytań do API)
+        upcoming = try { MatchRepository(context).upcomingMatches(favoriteTeam.id, favoriteTeam.type, 5) } catch (e: Exception) { emptyList() }
     }
 
     // Następny mecz własnej drużyny (lokalny terminarz)
@@ -190,6 +200,19 @@ fun HomeScreen(
             }
         }
 
+        // Najbliższe mecze obserwowanej drużyny
+        if (favoriteTeam != null && upcoming.isNotEmpty()) {
+            item {
+                MatchlySectionTitle(stringResource(R.string.home_upcoming), icon = MatchlyIcons.Calendar)
+                MatchlyCard(Modifier.fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(MatchlySpacing.xs)) {
+                    upcoming.forEachIndexed { i, m ->
+                        if (i > 0) androidx.compose.material3.HorizontalDivider(color = MatchlyColors.Border)
+                        UpcomingRow(m, locale)
+                    }
+                }
+            }
+        }
+
         // Szybkie akcje
         item {
             val actions = listOf(
@@ -266,9 +289,34 @@ private fun TeamTitle(name: String, subtitle: String) {
 }
 
 @Composable
+private fun UpcomingRow(m: com.nextmatchwidget.app.model.Match, locale: Locale) {
+    val context = LocalContext.current
+    val start = MatchRepository.parseUtc(m.utcDate)
+    val whenText = start?.let { SimpleDateFormat("EEE, d MMM · HH:mm", locale).format(Date(it)) } ?: ""
+    MatchlyListItem(
+        title = "${m.homeTeam} – ${m.awayTeam}",
+        subtitle = listOf(whenText, com.nextmatchwidget.app.api.translateCompetition(m.competition, MatchPreferences.appLanguage(context)) ?: m.competition)
+            .filter { it.isNotBlank() }.joinToString(" · "),
+        icon = MatchlyIcons.Event,
+        trailing = {
+            if (start != null) {
+                androidx.compose.material3.IconButton(onClick = {
+                    com.nextmatchwidget.app.data.CalendarExport.addMatch(context, m.homeTeam, m.awayTeam, start, m.competition)
+                }) {
+                    MatchlyIcon(MatchlyIcons.CalendarAdd, contentDescription = stringResource(R.string.calendar_add), tint = MatchlyColors.Gold)
+                }
+            }
+        }
+    )
+}
+
+@Composable
 private fun NextMatchBlock(info: NextMatchInfo) {
     Spacer(Modifier.height(MatchlySpacing.s))
-    Text(stringResource(R.string.home_next_match), style = MaterialTheme.typography.labelSmall, color = MatchlyColors.TextTertiary)
+    Text(
+        stringResource(when { info.live -> R.string.home_live; info.score != null -> R.string.home_result; else -> R.string.home_next_match }),
+        style = MaterialTheme.typography.labelSmall, color = if (info.live) MatchlyColors.Gold else MatchlyColors.TextTertiary
+    )
     Text(
         stringResource(R.string.home_vs, info.opponent),
         style = MaterialTheme.typography.bodyMedium, color = MatchlyColors.TextPrimary,
@@ -283,7 +331,7 @@ private fun NextMatchBlock(info: NextMatchInfo) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         MatchlyIcon(MatchlyIcons.Schedule, contentDescription = null, tint = MatchlyColors.Gold, modifier = Modifier.size(14.dp))
         Spacer(Modifier.width(MatchlySpacing.xxs))
-        Text(info.time, style = MaterialTheme.typography.titleMedium, color = MatchlyColors.Gold)
+        Text(info.score ?: info.time, style = MaterialTheme.typography.titleMedium, color = MatchlyColors.Gold)
         Spacer(Modifier.width(MatchlySpacing.xs))
         Text(
             stringResource(if (info.isHome) R.string.home_home else R.string.home_away),
@@ -365,11 +413,15 @@ private fun com.nextmatchwidget.app.model.Match.toInfo(team: Team, locale: Local
     val isHome = homeTeam.contains(team.name, ignoreCase = true) ||
         team.name.contains(homeTeam, ignoreCase = true) ||
         (team.shortName.isNotBlank() && homeTeam.contains(team.shortName, ignoreCase = true))
+    val live = status == com.nextmatchwidget.app.model.MatchStatus.LIVE || status == com.nextmatchwidget.app.model.MatchStatus.PAUSED
+    val showScore = live || status == com.nextmatchwidget.app.model.MatchStatus.FINISHED
     return NextMatchInfo(
         opponent = if (isHome) awayTeam else homeTeam,
         isHome = isHome,
         date = date?.let { SimpleDateFormat("EEE, d MMM", locale).format(it) } ?: "",
-        time = date?.let { SimpleDateFormat("HH:mm", locale).format(it) } ?: ""
+        time = date?.let { SimpleDateFormat("HH:mm", locale).format(it) } ?: "",
+        score = if (showScore && homeScore != null && awayScore != null) "$homeScore:$awayScore" else null,
+        live = live
     )
 }
 

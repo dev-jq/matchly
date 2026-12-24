@@ -79,6 +79,8 @@ object MatchPreferences {
             .getBoolean("is_premium", false)
 
     fun maxTeams(context: Context): Int = if (isPremium(context)) 50 else 1
+    /** Limit własnych drużyn: Free 1, Premium 5. */
+    fun maxCustomTeams(context: Context): Int = if (isPremium(context)) 5 else 1
     fun maxCustomMatches(context: Context): Int = if (isPremium(context)) 50 else 5
 
     // ── Własna grafika (widget 4x2 Premium) ──────────────────
@@ -155,5 +157,14 @@ object MatchPreferences {
     fun setWidgetBgColor(context: Context, color: Int) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit().putInt("widget_bg_color", color).apply()
+
+    // ── Przypomnienie przed meczem ───────────────────────────
+    /** Minuty przed rozpoczęciem: 0 = wyłączone; domyślnie 60. */
+    fun reminderMinutes(context: Context): Int =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt("reminder_minutes", 60)
+
+    fun setReminderMinutes(context: Context, minutes: Int) =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putInt("reminder_minutes", minutes).apply()
 
 }

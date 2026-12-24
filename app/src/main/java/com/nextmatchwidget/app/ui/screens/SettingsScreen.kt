@@ -72,7 +72,7 @@ import com.nextmatchwidget.app.ui.theme.MatchlySpacing
 // Zmieniamy wyłącznie ten ekran. Klucze i wartości zapisywane dla widgetów są takie same jak w 1.0.
 
 /** Kolory tła widgetu — wartości ARGB zapisywane w ustawieniach (nie zmieniać: czyta je widget). */
-private val WIDGET_BG_COLORS = listOf(
+internal val WIDGET_BG_COLORS = listOf(
     android.graphics.Color.argb(220, 0x0D, 0x0D, 0x2B) to R.string.settings_color_navy,
     android.graphics.Color.argb(220, 0x1A, 0x1A, 0x1A) to R.string.settings_color_black,
     android.graphics.Color.argb(220, 0x0D, 0x2B, 0x0D) to R.string.settings_color_green,
@@ -118,6 +118,51 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
         }
     }
 
+    // Przypomnienie przed meczem
+    var reminderMinutes by remember { mutableStateOf(MatchPreferences.reminderMinutes(context)) }
+    var showReminderDialog by remember { mutableStateOf(false) }
+    var pendingReminder by remember { mutableStateOf<Int?>(null) }
+    val applyReminder: (Int) -> Unit = { minutes ->
+        reminderMinutes = minutes
+        MatchPreferences.setReminderMinutes(context, minutes)
+        com.nextmatchwidget.app.reminders.MatchReminders.rescheduleAll(context)
+        markSaved()
+    }
+    val reminderPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        pendingReminder?.let { if (granted) applyReminder(it) }
+        pendingReminder = null
+    }
+    val selectReminder: (Int) -> Unit = { minutes ->
+        showReminderDialog = false
+        if (minutes > 0 && !NextMatchLockScreen.hasPermission(context) && android.os.Build.VERSION.SDK_INT >= 33) {
+            pendingReminder = minutes
+            reminderPermission.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        } else applyReminder(minutes)
+    }
+
+    // Kopia zapasowa
+    var backupMessage by remember { mutableStateOf<Int?>(null) }
+    var pendingImport by remember { mutableStateOf<android.net.Uri?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) backupMessage = if (com.nextmatchwidget.app.data.BackupManager.export(context, uri))
+            R.string.backup_export_ok else R.string.backup_error
+    }
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) pendingImport = uri
+    }
+
+    // Widgety na ekranie głównym (osobne ustawienia każdego)
+    var resumeTick by remember { mutableIntStateOf(0) }
+    val lifecycleOwner = androidx.compose.ui.platform.LocalLifecycleOwner.current
+    androidx.compose.runtime.DisposableEffect(lifecycleOwner) {
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) resumeTick++
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    val placedWidgets = remember(savedTick, resumeTick) { loadPlacedWidgets(context) }
+
     // Własna grafika (widget Premium 4x2)
     val teamId = loadTeamId(context)
     var logoPath by remember {
@@ -140,6 +185,66 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
                 val savedPath = MatchPreferences.saveCustomLogoFromUri(context, teamId, uri)
                 if (savedPath != null) { logoPath = savedPath; markSaved() }
                 pendingLogoUri = null
+            }
+        )
+    }
+
+    if (showReminderDialog) {
+        MatchlyDialog(
+            title = stringResource(R.string.reminder_section),
+            icon = MatchlyIcons.Notifications,
+            onDismissRequest = { showReminderDialog = false },
+            dismissText = stringResource(R.string.common_cancel),
+        ) {
+            com.nextmatchwidget.app.reminders.MatchReminders.LEAD_OPTIONS.forEach { minutes ->
+                MatchlyListItem(
+                    title = com.nextmatchwidget.app.reminders.MatchReminders.leadLabel(context, minutes),
+                    trailing = {
+                        androidx.compose.material3.RadioButton(
+                            selected = reminderMinutes == minutes, onClick = null,
+                            colors = androidx.compose.material3.RadioButtonDefaults.colors(selectedColor = MatchlyColors.Gold)
+                        )
+                    },
+                    onClick = { selectReminder(minutes) }
+                )
+            }
+        }
+    }
+
+    backupMessage?.let { msg ->
+        MatchlyDialog(
+            title = stringResource(R.string.backup_section),
+            icon = if (msg == R.string.backup_error) MatchlyIcons.Error else MatchlyIcons.Check,
+            message = stringResource(msg),
+            onDismissRequest = { backupMessage = null },
+            confirmText = stringResource(R.string.common_ok),
+            onConfirm = {
+                backupMessage = null
+                // Po imporcie: wczytaj dane od nowa
+                if (msg == R.string.backup_import_ok) (context as? ComponentActivity)?.recreate()
+            }
+        )
+    }
+
+    pendingImport?.let { uri ->
+        MatchlyDialog(
+            title = stringResource(R.string.backup_import),
+            icon = MatchlyIcons.Download,
+            message = stringResource(R.string.backup_import_confirm),
+            onDismissRequest = { pendingImport = null },
+            dismissText = stringResource(R.string.common_cancel),
+            confirmText = stringResource(R.string.backup_import_action),
+            destructive = true,
+            onConfirm = {
+                pendingImport = null
+                val ok = com.nextmatchwidget.app.data.BackupManager.import(context, uri)
+                if (ok) {
+                    com.nextmatchwidget.app.repository.MatchRepository.requestRefresh(context)
+                    com.nextmatchwidget.app.reminders.MatchReminders.rescheduleAll(context)
+                    if (LockScreenPreferences.isEnabled(context) && NextMatchLockScreen.hasPermission(context)) NextMatchLockScreen.enable(context)
+                    scope.launch { try { com.nextmatchwidget.app.widget.WidgetTemplate.updateAllWidgets(context) } catch (e: Exception) { } }
+                }
+                backupMessage = if (ok) R.string.backup_import_ok else R.string.backup_error
             }
         )
     }
@@ -207,6 +312,62 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
                         }
                     }
                 }
+            }
+
+            // ── Przypomnienie przed meczem ───────────────────
+            item {
+                MatchlySectionTitle(stringResource(R.string.reminder_section), icon = MatchlyIcons.Notifications)
+                MatchlyCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(MatchlySpacing.xs)) {
+                    MatchlyListItem(
+                        title = stringResource(R.string.reminder_toggle),
+                        subtitle = stringResource(R.string.reminder_toggle_sub),
+                        icon = MatchlyIcons.Notifications,
+                        trailing = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(com.nextmatchwidget.app.reminders.MatchReminders.leadLabel(context, reminderMinutes),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = if (reminderMinutes > 0) MatchlyColors.Gold else MatchlyColors.TextSecondary)
+                                MatchlyIcon(MatchlyIcons.ChevronRight, contentDescription = null)
+                            }
+                        },
+                        onClick = { showReminderDialog = true }
+                    )
+                    if (reminderMinutes > 0 && !NextMatchLockScreen.hasPermission(context)) {
+                        RowDivider()
+                        Text(stringResource(R.string.lockscreen_permission_denied), style = MaterialTheme.typography.bodySmall,
+                            color = MatchlyColors.Error,
+                            modifier = Modifier.padding(horizontal = MatchlySpacing.s, vertical = MatchlySpacing.xs))
+                    }
+                }
+            }
+
+            // ── Widgety na ekranie (osobna drużyna i wygląd) ─
+            item {
+                MatchlySectionTitle(stringResource(R.string.widgets_placed_section), icon = MatchlyIcons.Widgets)
+                MatchlyCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(MatchlySpacing.xs)) {
+                    if (placedWidgets.isEmpty()) {
+                        Text(stringResource(R.string.widgets_placed_empty), style = MaterialTheme.typography.bodySmall,
+                            color = MatchlyColors.TextSecondary,
+                            modifier = Modifier.padding(horizontal = MatchlySpacing.s, vertical = MatchlySpacing.s))
+                    } else {
+                        placedWidgets.forEachIndexed { i, w ->
+                            if (i > 0) RowDivider()
+                            MatchlyListItem(
+                                title = stringResource(R.string.widgets_placed_item, w.sizeLabel, i + 1),
+                                subtitle = w.subtitle,
+                                icon = MatchlyIcons.Widgets,
+                                trailing = { MatchlyIcon(MatchlyIcons.ChevronRight, contentDescription = null) },
+                                onClick = {
+                                    context.startActivity(
+                                        com.nextmatchwidget.app.widget.WidgetConfigActivity.intent(context, w.appWidgetId)
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
+                Text(stringResource(R.string.widgets_placed_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MatchlyColors.TextTertiary, modifier = Modifier.padding(top = MatchlySpacing.xs))
             }
 
             // ── Wygląd widgetu ───────────────────────────────
@@ -419,6 +580,28 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
                 }
             }
 
+            // ── Kopia zapasowa ───────────────────────────────
+            item {
+                MatchlySectionTitle(stringResource(R.string.backup_section), icon = MatchlyIcons.Upload)
+                MatchlyCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(MatchlySpacing.xs)) {
+                    MatchlyListItem(
+                        title = stringResource(R.string.backup_export),
+                        subtitle = stringResource(R.string.backup_export_sub),
+                        icon = MatchlyIcons.Upload,
+                        trailing = { MatchlyIcon(MatchlyIcons.ChevronRight, contentDescription = null) },
+                        onClick = { exportLauncher.launch(com.nextmatchwidget.app.data.BackupManager.fileName()) }
+                    )
+                    RowDivider()
+                    MatchlyListItem(
+                        title = stringResource(R.string.backup_import),
+                        subtitle = stringResource(R.string.backup_import_sub),
+                        icon = MatchlyIcons.Download,
+                        trailing = { MatchlyIcon(MatchlyIcons.ChevronRight, contentDescription = null) },
+                        onClick = { importLauncher.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }
+                    )
+                }
+            }
+
             // ── Język ────────────────────────────────────────
             item {
                 MatchlySectionTitle(stringResource(R.string.settings_language), icon = MatchlyIcons.Language)
@@ -444,6 +627,31 @@ fun SettingsScreen(onMenuToggle: () -> Unit = {}, onBack: (() -> Unit)? = null) 
 
         // Potwierdzenie zapisu
         SavedToast(savedTick, Modifier.align(Alignment.BottomCenter).padding(bottom = MatchlySpacing.l))
+    }
+}
+
+// ── Widgety na ekranie ────────────────────────────────────────
+
+private data class PlacedWidget(val appWidgetId: Int, val sizeLabel: String, val subtitle: String)
+
+private fun loadPlacedWidgets(context: android.content.Context): List<PlacedWidget> {
+    val manager = android.appwidget.AppWidgetManager.getInstance(context)
+    val providers = listOf(
+        com.nextmatchwidget.app.widget.MatchWidgetReceiver::class.java to "4×1",
+        com.nextmatchwidget.app.widget.MatchWidgetSmallReceiver::class.java to "2×1",
+        com.nextmatchwidget.app.widget.MatchWidgetLargeReceiver::class.java to "4×2",
+    )
+    val custom = com.nextmatchwidget.app.data.loadCustomTeams(context)
+    return providers.flatMap { (cls, label) ->
+        val ids = try { manager.getAppWidgetIds(android.content.ComponentName(context, cls)) } catch (e: Exception) { IntArray(0) }
+        ids.map { id ->
+            val cfg = com.nextmatchwidget.app.data.WidgetConfigStore.load(context, id)
+            val (tid, _) = com.nextmatchwidget.app.data.WidgetConfigStore.resolveTeam(context, cfg)
+            val name = (custom + com.nextmatchwidget.app.data.ALL_TEAMS).firstOrNull { it.id == tid }?.name ?: "—"
+            val own = cfg.template != null || cfg.bgColor != null || cfg.transparency != null
+            val extra = context.getString(if (own) R.string.widgets_placed_own else R.string.widgets_placed_default)
+            PlacedWidget(id, label, "$name · $extra")
+        }
     }
 }
 

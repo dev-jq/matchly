@@ -161,9 +161,9 @@ fun MatchlyApp() {
                 customTeams = customTeams,
                 onNavigateToTeams = { currentScreen = "teams" },
                 onAddCustomTeam = {
-                    if (customTeams.size < 1) {
+                    if (customTeams.size < com.nextmatchwidget.app.data.MatchPreferences.maxCustomTeams(context)) {
                         showAddCustomFromHome = true
-                    }
+                    } else currentScreen = "teams"
                 },
                 onNavigateToMatches = { currentScreen = "matches" },
                 onNavigateToSettings = { currentScreen = "settings" },

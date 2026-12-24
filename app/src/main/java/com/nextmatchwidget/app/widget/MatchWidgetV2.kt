@@ -110,8 +110,8 @@ private fun competitionLabels(context: Context, match: Match): Pair<String, Stri
     return competition to round
 }
 
-private fun teamLogo(context: Context): ImageProvider {
-    val customLogoPath = MatchPreferences.getCustomLogoUri(context, loadTeamId(context))
+private fun teamLogo(context: Context, teamId: Int): ImageProvider {
+    val customLogoPath = MatchPreferences.getCustomLogoUri(context, teamId)
     return customLogoPath?.let {
         try { android.graphics.BitmapFactory.decodeFile(it)?.let { bm -> ImageProvider(bm) } } catch (e: Exception) { null }
     } ?: ImageProvider(R.drawable.matchly_logo)
@@ -324,7 +324,7 @@ private fun matchOf(result: MatchResult): Match? = when (result) {
 @Composable
 private fun V2MainLayout(context: Context, result: MatchResult, d: V2Dims, size: DpSize, corner: Dp, showTv: Boolean) {
     Box(
-        modifier = GlanceModifier.fillMaxSize().background(widgetBg(context)).cornerRadius(corner)
+        modifier = GlanceModifier.fillMaxSize().background(widgetBackground(context)).cornerRadius(corner)
             .padding(horizontal = d.padH, vertical = d.padV),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -332,7 +332,7 @@ private fun V2MainLayout(context: Context, result: MatchResult, d: V2Dims, size:
         if (match == null) {
             V2Message(context, result, d)
         } else {
-            val info = getMatchTeamInfo(context, match.homeTeam, match.awayTeam, match.competition)
+            val info = widgetTeamInfo(context, match)
             val showLogo = MatchPreferences.showLogo(context)
             val contentWidth = size.width - d.padH * 2
             val textAreaWidth = contentWidth - (if (showLogo) d.logo + d.logoGap else 0.dp) -
@@ -347,7 +347,7 @@ private fun V2MainLayout(context: Context, result: MatchResult, d: V2Dims, size:
                 }
                 Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     if (showLogo) {
-                        Image(provider = teamLogo(context), contentDescription = "logo",
+                        Image(provider = teamLogo(context, widgetTeamId(context)), contentDescription = "logo",
                             contentScale = ContentScale.Fit,
                             modifier = GlanceModifier.width(d.logo).height(d.logo))
                         Spacer(modifier = GlanceModifier.width(d.logoGap))
@@ -406,7 +406,7 @@ internal fun Widget2x1V2(context: Context, result: MatchResult) {
             else Dims4x1Compact.copy(padV = 8.dp)
     val scale = fontScale(context)
     Box(
-        modifier = GlanceModifier.fillMaxSize().background(widgetBg(context)).cornerRadius(16.dp)
+        modifier = GlanceModifier.fillMaxSize().background(widgetBackground(context)).cornerRadius(16.dp)
             .padding(horizontal = d.padH, vertical = d.padV),
         contentAlignment = Alignment.CenterStart
     ) {
@@ -414,7 +414,7 @@ internal fun Widget2x1V2(context: Context, result: MatchResult) {
         if (match == null) {
             V2Message(context, result, d)
         } else {
-            val info = getMatchTeamInfo(context, match.homeTeam, match.awayTeam, match.competition)
+            val info = widgetTeamInfo(context, match)
             val contentWidth = size.width - d.padH * 2
             val mySp = d.teamsSp + 1
             val rivalSp = d.teamsSp - 1

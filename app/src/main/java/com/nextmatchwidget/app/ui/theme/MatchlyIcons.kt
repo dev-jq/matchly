@@ -42,4 +42,10 @@ object MatchlyIcons {
     val Menu = R.drawable.ic_ms_menu
     val More = R.drawable.ic_ms_more_horiz
     val Coffee = R.drawable.ic_ms_coffee
+    val Notifications = R.drawable.ic_ms_notifications
+    val Upload = R.drawable.ic_ms_upload
+    val Download = R.drawable.ic_ms_download
+    val CalendarAdd = R.drawable.ic_ms_calendar_add_on
+    val FileOpen = R.drawable.ic_ms_file_open
+    val Scoreboard = R.drawable.ic_ms_scoreboard
 }

@@ -3,14 +3,17 @@ package com.nextmatchwidget.app.repository
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
-import com.nextmatchwidget.app.data.TeamType
+import com.nextmatchwidget.app.api.ApiMatch
 import com.nextmatchwidget.app.api.FootballApiClient
+import com.nextmatchwidget.app.data.TeamType
 import com.nextmatchwidget.app.data.loadTeamId
 import com.nextmatchwidget.app.data.loadTeamType
 import com.nextmatchwidget.app.model.Match
 import com.nextmatchwidget.app.model.MatchStatus
+import com.nextmatchwidget.app.reminders.MatchReminders
+import org.json.JSONArray
+import org.json.JSONObject
 import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 
@@ -21,59 +24,71 @@ sealed class MatchResult {
     object NoTeamSelected : MatchResult()
 }
 
+/**
+ * Najbliższy mecz drużyny: API football-data.org + mecze dodane ręcznie.
+ *
+ * Od 2.3.0:
+ * - jedno zapytanie do API (mecze z przedziału dat) zamiast do trzech,
+ * - wspólny cache listy meczów na drużynę z czasem ważności zależnym od sytuacji
+ *   (trwający mecz 2 min, dzień meczu 15 min, poza tym 60 min); ręczne odświeżenie go pomija,
+ * - po meczu przez 12 godzin pokazywany jest wynik,
+ * - dowolna drużyna (osobna dla każdego widgetu), nie tylko obserwowana.
+ */
 class MatchRepository(private val context: Context) {
 
-    private fun isCacheFresh(context: Context): Boolean {
-        val teamId = loadTeamId(context)
-        val prefs = context.getSharedPreferences("match_cache_$teamId", Context.MODE_PRIVATE)
-        val savedAt = prefs.getLong("saved_at", 0L)
-        // Cache ważny 10 minut
-        return System.currentTimeMillis() - savedAt < 10 * 60 * 1000
-    }
-    suspend fun getNextMyTeamMatch(): MatchResult {
-        var teamId = loadTeamId(context)  // ← było val, teraz var
-        val teamType = loadTeamType(context)
+    /** Obserwowana drużyna (ekran główny, ekran blokady, widgety bez własnych ustawień). */
+    suspend fun getNextMyTeamMatch(): MatchResult = getNextMatch(loadTeamId(context), loadTeamType(context))
 
+    suspend fun getNextMatch(teamId: Int, teamType: TeamType): MatchResult {
         if (teamId == -1) return MatchResult.NoTeamSelected
 
-        // Dla reprezentacji — użyj prawdziwego ID z API jeśli mamy w cache
-        if (teamType == TeamType.NATIONAL) {
-            val tla = com.nextmatchwidget.app.data.ALL_TEAMS
-                .find { it.id == teamId }?.shortName
-            if (tla != null) {
-                val realId = getWCTeamId(context, tla)
-                if (realId != -1) {
-                    teamId = realId
-                }
-            }
-        }
-
-        // Custom drużyna — pobierz z lokalnego terminarza
+        // Własna drużyna — lokalny terminarz
         if (teamType == TeamType.CUSTOM) {
-            return nextManualMatch(teamId)?.let { MatchResult.Success(it) } ?: MatchResult.Error("NO_MATCHES")
+            val manual = nextManualMatch(teamId)
+            MatchReminders.schedule(context, teamId, nextUpcoming(teamId, teamType))
+            return manual?.let { MatchResult.Success(it) } ?: MatchResult.Error("NO_MATCHES")
         }
 
-        // Klub / reprezentacja: mecze z API + mecze dodane ręcznie (np. Puchar Króla — brak w darmowym API)
-        val manual = nextManualMatch(loadTeamId(context))
-        return mergeWithManual(fetchApiMatch(teamId), manual)
+        // Klub / reprezentacja: API + mecze dodane ręcznie (np. Puchar Króla — brak w darmowym API)
+        val result = mergeWithManual(loadApiMatch(teamId, teamType), nextManualMatch(teamId))
+        MatchReminders.schedule(context, teamId, nextUpcoming(teamId, teamType))
+        return result
+    }
+
+    /** Najbliższy mecz, który jeszcze się nie zaczął (do przypomnień) — z cache, bez zapytań. */
+    fun nextUpcoming(teamId: Int, teamType: TeamType): Match? {
+        val now = System.currentTimeMillis()
+        return upcomingMatches(teamId, teamType, 10).firstOrNull { (parseUtc(it.utcDate) ?: 0L) > now }
     }
 
     /**
-     * Najbliższy mecz z ręcznego terminarza drużyny (klucz `custom_matches_{teamId}`).
-     * Mecz pozostaje „najbliższy” do 2 godzin po rozpoczęciu. Godzina lokalna → UTC.
+     * Kilka najbliższych meczów (bez zapytania do API — z cache wypełnionego przez [getNextMatch])
+     * połączonych z meczami dodanymi ręcznie.
      */
-    private fun nextManualMatch(teamId: Int): Match? {
+    fun upcomingMatches(teamId: Int, teamType: TeamType, limit: Int = 5): List<Match> {
+        if (teamId == -1) return emptyList()
+        val now = System.currentTimeMillis()
+        val api = if (teamType == TeamType.CUSTOM) emptyList() else
+            loadCache(teamId)?.matches.orEmpty().filter { m ->
+                val start = parseUtc(m.utcDate) ?: return@filter false
+                m.status != MatchStatus.FINISHED && m.status != MatchStatus.CANCELLED && start >= now - LIVE_WINDOW_MS
+            }
+        return (api + upcomingManualMatches(teamId)).sortedBy { it.utcDate }.take(limit)
+    }
+
+    /** Ręczny terminarz drużyny (klucz `custom_matches_{teamId}`): mecze do 2 h po rozpoczęciu. */
+    fun upcomingManualMatches(teamId: Int): List<Match> {
         val now = System.currentTimeMillis()
         val localSdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US).apply { timeZone = TimeZone.getDefault() }
-        val utcSdf = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+        val utcSdf = utcFormat()
         return com.nextmatchwidget.app.data.loadCustomMatches(context, teamId)
             .mapNotNull { m ->
                 val start = try { localSdf.parse("${m.date}T${m.time}:00") } catch (e: Exception) { null } ?: return@mapNotNull null
                 if (start.time + 2 * 60 * 60 * 1000L < now) return@mapNotNull null
                 start to m
             }
-            .minByOrNull { it.first.time }
-            ?.let { (start, m) ->
+            .sortedBy { it.first.time }
+            .map { (start, m) ->
                 Match(
                     id = m.id,
                     homeTeam = m.homeTeam,
@@ -85,81 +100,88 @@ class MatchRepository(private val context: Context) {
             }
     }
 
-    /** Pobranie meczu z API (logika bez zmian względem 1.x/2.0). */
-    private suspend fun fetchApiMatch(teamId: Int): MatchResult {
-        return if (isInternetAvailable()) {
-            try {
-                // Sprawdź IN_PLAY
-                val liveMatch = try {
-                    FootballApiClient.service.getTeamMatches(
-                        teamId = teamId, status = "IN_PLAY", limit = 1
-                    ).matches.firstOrNull()
-                } catch (e: Exception) { null }
+    fun nextManualMatch(teamId: Int): Match? = upcomingManualMatches(teamId).firstOrNull()
 
-                // Sprawdź PAUSED (przerwa techniczna — mecz nadal trwa)
-                val pausedMatch = if (liveMatch == null) {
-                    try {
-                        FootballApiClient.service.getTeamMatches(
-                            teamId = teamId, status = "PAUSED", limit = 1
-                        ).matches.firstOrNull()
-                    } catch (e: Exception) { null }
-                } else null
+    // ── API + cache ───────────────────────────────────────────
 
-                val activeMatch = liveMatch ?: pausedMatch
+    private suspend fun loadApiMatch(teamId: Int, teamType: TeamType): MatchResult {
+        val now = System.currentTimeMillis()
+        val cache = loadCache(teamId)
+        val forcedAt = forceRefreshAt(context)
+        if (cache != null && cache.savedAt > forcedAt && now - cache.savedAt < cacheTtlMs(cache.matches, now)) {
+            pickDisplayMatch(cache.matches, now)?.let { return MatchResult.Success(it) }
+        }
 
-                if (activeMatch != null) {
-                    val match = Match(
-                        id = activeMatch.id,
-                        homeTeam = activeMatch.homeTeam.shortName,
-                        awayTeam = activeMatch.awayTeam.shortName,
-                        utcDate = activeMatch.utcDate,
-                        competition = activeMatch.competition.name,
-                        status = if (pausedMatch != null) MatchStatus.PAUSED else MatchStatus.LIVE,
-                        homeScore = activeMatch.score.fullTime.home,
-                        awayScore = activeMatch.score.fullTime.away,
-                        matchday = activeMatch.matchday,
-                        stage = activeMatch.stage
-                    )
-                    saveMatchToCache(match)
-                    MatchResult.Success(match)
-                } else {
-                    val nextMatch = FootballApiClient.service.getTeamMatches(
-                        teamId = teamId, status = "SCHEDULED", limit = 5
-                    ).matches.firstOrNull()
+        val cachedDisplay = cache?.matches?.let { pickDisplayMatch(it, now) } ?: loadLegacyCache(teamId)
+        if (!isInternetAvailable()) return MatchResult.NoInternet(cachedDisplay)
 
-                    if (nextMatch != null) {
-                        val match = Match(
-                            id = nextMatch.id,
-                            homeTeam = nextMatch.homeTeam.shortName,
-                            awayTeam = nextMatch.awayTeam.shortName,
-                            utcDate = nextMatch.utcDate,
-                            competition = nextMatch.competition.name,
-                            status = parseStatus(nextMatch.status),
-                            homeScore = nextMatch.score.fullTime.home,
-                            awayScore = nextMatch.score.fullTime.away,
-                            matchday = nextMatch.matchday,
-                            stage = nextMatch.stage
-                        )
-                        saveMatchToCache(match)
-                        MatchResult.Success(match)
-                    } else {
-                        MatchResult.Error("NO_MATCHES")
-                    }
-                }
-            } catch (e: Exception) {
-                val cached = loadMatchFromCache()
-                if (cached != null) MatchResult.Success(cached)
-                else {
-                    val msg = if (e.message?.contains("404") == true ||
-                        e.message?.contains("400") == true)
-                        "NO_MATCHES" else "Błąd pobierania danych"
-                    MatchResult.Error(msg)
-                }
+        return try {
+            val list = fetchMatches(resolveApiTeamId(teamId, teamType))
+            saveCache(teamId, list)
+            pickDisplayMatch(list, now)?.let { MatchResult.Success(it) } ?: MatchResult.Error("NO_MATCHES")
+        } catch (e: Exception) {
+            if (cachedDisplay != null) MatchResult.Success(cachedDisplay)
+            else {
+                val code = (e as? retrofit2.HttpException)?.code()
+                val noMatches = code == 404 || code == 400 ||
+                    e.message?.contains("404") == true || e.message?.contains("400") == true
+                MatchResult.Error(if (noMatches) "NO_MATCHES" else "Błąd pobierania danych")
             }
-        } else {
-            MatchResult.NoInternet(loadMatchFromCache())
         }
     }
+
+    /** Reprezentacje — prawdziwe ID z API (cache z fetchAndCacheWCTeams), jeśli jest. */
+    private fun resolveApiTeamId(teamId: Int, teamType: TeamType): Int {
+        if (teamType != TeamType.NATIONAL) return teamId
+        val tla = com.nextmatchwidget.app.data.ALL_TEAMS.find { it.id == teamId }?.shortName ?: return teamId
+        return getWCTeamId(context, tla).takeIf { it != -1 } ?: teamId
+    }
+
+    /**
+     * Jedno zapytanie: mecze od wczoraj do +30 dni (trwające, zakończone i zaplanowane).
+     * Przerwa w rozgrywkach dłuższa niż 30 dni → dodatkowe zapytanie o najbliższe zaplanowane.
+     * Gdyby API odrzuciło przedział dat (400) — dotychczasowy sposób.
+     */
+    private suspend fun fetchMatches(apiTeamId: Int): List<Match> {
+        val service = FootballApiClient.service
+        val day = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+        val now = System.currentTimeMillis()
+        val from = day.format(java.util.Date(now - 24 * 60 * 60 * 1000L))
+        val to = day.format(java.util.Date(now + 30L * 24 * 60 * 60 * 1000L))
+
+        val ranged = try {
+            service.getTeamMatchesInRange(apiTeamId, from, to).matches.map { it.toMatch() }
+        } catch (e: retrofit2.HttpException) {
+            if (e.code() == 400) null else throw e
+        }
+
+        val list = ranged?.toMutableList() ?: run {
+            val legacy = mutableListOf<Match>()
+            try { legacy += service.getTeamMatches(apiTeamId, "IN_PLAY", 1).matches.map { it.toMatch() } } catch (e: Exception) { }
+            if (legacy.isEmpty()) {
+                try { legacy += service.getTeamMatches(apiTeamId, "PAUSED", 1).matches.map { it.toMatch() } } catch (e: Exception) { }
+            }
+            legacy
+        }
+        val hasUpcoming = list.any { it.status == MatchStatus.SCHEDULED || it.status == MatchStatus.POSTPONED }
+        if (!hasUpcoming) {
+            list += service.getTeamMatches(apiTeamId, "SCHEDULED", 5).matches.map { it.toMatch() }
+        }
+        return list.distinctBy { it.id }.sortedBy { it.utcDate }
+    }
+
+    private fun ApiMatch.toMatch() = Match(
+        id = id,
+        homeTeam = homeTeam.shortName,
+        awayTeam = awayTeam.shortName,
+        utcDate = utcDate,
+        competition = competition.name,
+        status = parseStatus(status),
+        homeScore = score.fullTime.home,
+        awayScore = score.fullTime.away,
+        matchday = matchday,
+        stage = stage
+    )
 
     private fun isInternetAvailable(): Boolean {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
@@ -169,67 +191,138 @@ class MatchRepository(private val context: Context) {
                 caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
     }
 
-    private fun parseStatus(statusString: String): MatchStatus {
-        return when (statusString.uppercase()) {
-            "SCHEDULED", "TIMED" -> MatchStatus.SCHEDULED
-            "IN_PLAY" -> MatchStatus.LIVE
-            "PAUSED" -> MatchStatus.PAUSED
-            "FINISHED" -> MatchStatus.FINISHED
-            "POSTPONED" -> MatchStatus.POSTPONED
-            "SUSPENDED" -> MatchStatus.SUSPENDED
-            "CANCELLED" -> MatchStatus.CANCELLED
-            "AWARDED" -> MatchStatus.FINISHED
-            else -> MatchStatus.UNKNOWN
+    private data class CacheEntry(val savedAt: Long, val matches: List<Match>)
+
+    private fun cachePrefs(teamId: Int) = context.getSharedPreferences("match_cache_$teamId", Context.MODE_PRIVATE)
+
+    private fun saveCache(teamId: Int, matches: List<Match>) {
+        val arr = JSONArray()
+        matches.forEach { m ->
+            arr.put(JSONObject().apply {
+                put("id", m.id)
+                put("home", m.homeTeam)
+                put("away", m.awayTeam)
+                put("utc", m.utcDate)
+                put("comp", m.competition)
+                put("status", m.status.name)
+                m.homeScore?.let { put("hs", it) }
+                m.awayScore?.let { put("as", it) }
+                m.matchday?.let { put("md", it) }
+                m.stage?.let { put("stage", it) }
+            })
         }
+        cachePrefs(teamId).edit()
+            .putString("matches_json", arr.toString())
+            .putLong("saved_at", System.currentTimeMillis())
+            .apply()
     }
 
-    fun saveMatchToCache(match: Match) {
-        val teamId = loadTeamId(context)
-        context.getSharedPreferences("match_cache_$teamId", Context.MODE_PRIVATE)
-            .edit().apply {
-                putLong("id", match.id)
-                putString("homeTeam", match.homeTeam)
-                putString("awayTeam", match.awayTeam)
-                putString("utcDate", match.utcDate)
-                putString("competition", match.competition)
-                putString("status", match.status.name)
-                putInt("matchday", match.matchday ?: -1)
-                putString("stage", match.stage ?: "")
-                putLong("saved_at", System.currentTimeMillis())
-                apply()
+    private fun loadCache(teamId: Int): CacheEntry? {
+        val prefs = cachePrefs(teamId)
+        val json = prefs.getString("matches_json", null) ?: return null
+        return try {
+            val arr = JSONArray(json)
+            val list = (0 until arr.length()).map { i ->
+                val o = arr.getJSONObject(i)
+                Match(
+                    id = o.getLong("id"),
+                    homeTeam = o.optString("home"),
+                    awayTeam = o.optString("away"),
+                    utcDate = o.optString("utc"),
+                    competition = o.optString("comp"),
+                    status = runCatching { MatchStatus.valueOf(o.optString("status")) }.getOrDefault(MatchStatus.UNKNOWN),
+                    homeScore = if (o.has("hs")) o.getInt("hs") else null,
+                    awayScore = if (o.has("as")) o.getInt("as") else null,
+                    matchday = if (o.has("md")) o.getInt("md") else null,
+                    stage = if (o.has("stage")) o.getString("stage") else null
+                )
             }
+            CacheEntry(prefs.getLong("saved_at", 0L), list)
+        } catch (e: Exception) { null }
     }
 
-    fun clearCache() {
-        val teamId = loadTeamId(context)
-        context.getSharedPreferences("match_cache_$teamId", Context.MODE_PRIVATE)
-            .edit().clear().apply()
-        context.getSharedPreferences("match_cache", Context.MODE_PRIVATE)
-            .edit().clear().apply()
-    }
-
-    private fun loadMatchFromCache(): Match? {
-        val teamId = loadTeamId(context)
-        val prefs = context.getSharedPreferences("match_cache_$teamId", Context.MODE_PRIVATE)
+    /** Cache sprzed 2.3.0 (pojedynczy mecz) — tylko do odczytu, gdy brak sieci. */
+    private fun loadLegacyCache(teamId: Int): Match? {
+        val prefs = cachePrefs(teamId)
         val id = prefs.getLong("id", -1L)
         if (id == -1L) return null
-        val matchday = prefs.getInt("matchday", -1).let { if (it == -1) null else it }
-        val stage = prefs.getString("stage", "")?.ifEmpty { null }
         return Match(
             id = id,
             homeTeam = prefs.getString("homeTeam", "") ?: "",
             awayTeam = prefs.getString("awayTeam", "") ?: "",
             utcDate = prefs.getString("utcDate", "") ?: "",
             competition = prefs.getString("competition", "") ?: "",
-            status = try {
-                MatchStatus.valueOf(prefs.getString("status", "UNKNOWN") ?: "UNKNOWN")
-            } catch (e: Exception) { MatchStatus.UNKNOWN },
-            matchday = matchday,
-            stage = stage
+            status = runCatching { MatchStatus.valueOf(prefs.getString("status", "UNKNOWN") ?: "UNKNOWN") }
+                .getOrDefault(MatchStatus.UNKNOWN),
+            matchday = prefs.getInt("matchday", -1).let { if (it == -1) null else it },
+            stage = prefs.getString("stage", "")?.ifEmpty { null }
         )
     }
 
+    /** Ręczne odświeżenie z widgetu — następne pobranie pomija cache (dane offline zostają). */
+    fun clearCache() = requestRefresh(context)
+
     companion object {
+        private const val META_PREFS = "match_cache_meta"
+        private const val LIVE_WINDOW_MS = 3 * 60 * 60 * 1000L
+        /** Jak długo po rozpoczęciu zakończonego meczu pokazywać jego wynik. */
+        const val RESULT_WINDOW_MS = 12 * 60 * 60 * 1000L
+
+        fun requestRefresh(context: Context) {
+            context.getSharedPreferences(META_PREFS, Context.MODE_PRIVATE)
+                .edit().putLong("force_at", System.currentTimeMillis()).apply()
+        }
+
+        private fun forceRefreshAt(context: Context): Long =
+            context.getSharedPreferences(META_PREFS, Context.MODE_PRIVATE).getLong("force_at", 0L)
+
+        private fun utcFormat() =
+            SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss'Z'", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }
+
+        fun parseUtc(utcDate: String): Long? = try { utcFormat().parse(utcDate)?.time } catch (e: Exception) { null }
+
+        fun parseStatus(statusString: String): MatchStatus = when (statusString.uppercase()) {
+            "SCHEDULED", "TIMED" -> MatchStatus.SCHEDULED
+            "IN_PLAY", "LIVE" -> MatchStatus.LIVE
+            "PAUSED" -> MatchStatus.PAUSED
+            "FINISHED", "AWARDED" -> MatchStatus.FINISHED
+            "POSTPONED" -> MatchStatus.POSTPONED
+            "SUSPENDED" -> MatchStatus.SUSPENDED
+            "CANCELLED", "CANCELED" -> MatchStatus.CANCELLED
+            else -> MatchStatus.UNKNOWN
+        }
+
+        /**
+         * Mecz do pokazania: trwający → zakończony w ciągu ostatnich 12 h (wynik) → najbliższy.
+         */
+        fun pickDisplayMatch(matches: List<Match>, now: Long): Match? {
+            val parsed = matches.mapNotNull { m -> parseUtc(m.utcDate)?.let { it to m } }.sortedBy { it.first }
+            parsed.firstOrNull { it.second.status == MatchStatus.LIVE || it.second.status == MatchStatus.PAUSED }
+                ?.let { return it.second }
+            val next = parsed.firstOrNull { (start, m) ->
+                m.status != MatchStatus.FINISHED && m.status != MatchStatus.CANCELLED && start >= now - LIVE_WINDOW_MS
+            }
+            val result = parsed.filter { (start, m) -> m.status == MatchStatus.FINISHED && now - start in 0..RESULT_WINDOW_MS }
+                .maxByOrNull { it.first }
+            // Wynik ustępuje, gdy kolejny mecz już trwa (wg godziny)
+            if (result != null && (next == null || next.first > now)) return result.second
+            return next?.second
+        }
+
+        /** Czas ważności cache listy meczów. */
+        fun cacheTtlMs(matches: List<Match>, now: Long): Long {
+            val shown = pickDisplayMatch(matches, now) ?: return 0L
+            val start = parseUtc(shown.utcDate) ?: return 0L
+            val minute = 60_000L
+            return when {
+                shown.status == MatchStatus.LIVE || shown.status == MatchStatus.PAUSED -> 2 * minute
+                shown.status != MatchStatus.FINISHED && start - now in -LIVE_WINDOW_MS..30 * minute -> 2 * minute
+                shown.status == MatchStatus.FINISHED -> 30 * minute
+                start - now < 24 * 60 * minute -> 15 * minute
+                else -> 60 * minute
+            }
+        }
+
         /**
          * Łączy wynik z API z ręcznie dodanym meczem: trwający mecz z API ma pierwszeństwo,
          * poza tym wygrywa wcześniejszy. Brak meczów w API / błąd → mecz ręczny.

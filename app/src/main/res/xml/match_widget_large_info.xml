@@ -9,4 +9,6 @@
     android:updatePeriodMillis="1800000"
     android:resizeMode="horizontal|vertical"
     android:previewImage="@drawable/widget_preview_premium"
-    android:widgetCategory="home_screen" />
+    android:widgetCategory="home_screen"
+    android:configure="com.nextmatchwidget.app.widget.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable" />

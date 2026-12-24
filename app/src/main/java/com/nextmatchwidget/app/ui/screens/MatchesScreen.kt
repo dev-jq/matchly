@@ -1,6 +1,10 @@
 package com.nextmatchwidget.app.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.clickable
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -88,7 +92,50 @@ fun MatchesScreen(
     var editMatch by remember { mutableStateOf<CustomMatch?>(null) }
     var deleteMatch by remember { mutableStateOf<CustomMatch?>(null) }
     var showLimitDialog by remember { mutableStateOf(false) }
+    var importResult by remember { mutableStateOf<Pair<Int, Int>?>(null) }   // zaimportowane, pominięte
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val atLimit = matches.size >= matchLimit
+
+    // Po każdej zmianie terminarza: przypomnienie i widgety (bez zapytań do API, jeśli cache świeży)
+    val afterChange: (List<CustomMatch>) -> Unit = { updated ->
+        matches = updated
+        saveCustomMatches(context, teamId, updated)
+        selectedTeam?.let { t ->
+            com.nextmatchwidget.app.reminders.MatchReminders.schedule(
+                context, t.id, com.nextmatchwidget.app.repository.MatchRepository(context).nextUpcoming(t.id, t.type)
+            )
+        }
+        scope.launch { try { com.nextmatchwidget.app.widget.WidgetTemplate.updateAllWidgets(context) } catch (e: Exception) { } }
+    }
+
+    // Import terminarza z pliku .ics
+    val icsLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val team = selectedTeam ?: return@rememberLauncherForActivityResult
+        if (uri == null) return@rememberLauncherForActivityResult
+        val text = try {
+            context.contentResolver.openInputStream(uri)?.use { it.bufferedReader().readText() }
+        } catch (e: Exception) { null }
+        if (text == null) { importResult = 0 to 0; return@rememberLauncherForActivityResult }
+        val events = com.nextmatchwidget.app.data.IcsParser.parseEvents(text)
+        val parsed = com.nextmatchwidget.app.data.IcsParser.toMatches(events, team.league)
+        val now = System.currentTimeMillis()
+        val existingKeys = matches.map { "${it.date}|${it.homeTeam.lowercase()}|${it.awayTeam.lowercase()}" }.toMutableSet()
+        val added = mutableListOf<CustomMatch>()
+        var capacity = matchLimit - matches.size
+        parsed.filter { it.startMillis + 2 * 60 * 60 * 1000L >= now }.sortedBy { it.startMillis }.forEach { p ->
+            val key = "${p.date}|${p.homeTeam.lowercase()}|${p.awayTeam.lowercase()}"
+            if (capacity > 0 && key !in existingKeys) {
+                existingKeys += key
+                added += CustomMatch(
+                    id = now + added.size, homeTeam = p.homeTeam, awayTeam = p.awayTeam,
+                    date = p.date, time = p.time, competition = p.competition, tvChannel = "", teamId = team.id
+                )
+                capacity--
+            }
+        }
+        if (added.isNotEmpty()) afterChange(matches + added)
+        importResult = added.size to (events.size - added.size).coerceAtLeast(0)
+    }
     val onAdd: () -> Unit = { if (atLimit) showLimitDialog = true else showAddDialog = true }
 
     if (showAddDialog || editMatch != null) {
@@ -101,8 +148,7 @@ fun MatchesScreen(
                 onShowAd()
                 val updated = if (editMatch != null) matches.map { if (it.id == match.id) match else it }
                 else matches + match
-                matches = updated
-                saveCustomMatches(context, teamId, updated)
+                afterChange(updated)
                 showAddDialog = false
                 editMatch = null
             }
@@ -119,11 +165,21 @@ fun MatchesScreen(
             confirmText = stringResource(R.string.common_remove),
             destructive = true,
             onConfirm = {
-                val updated = matches.filter { it.id != toDelete.id }
-                matches = updated
-                saveCustomMatches(context, teamId, updated)
+                afterChange(matches.filter { it.id != toDelete.id })
                 deleteMatch = null
             }
+        )
+    }
+
+    importResult?.let { (imported, skipped) ->
+        MatchlyDialog(
+            title = stringResource(R.string.ics_result_title),
+            icon = MatchlyIcons.FileOpen,
+            message = if (imported == 0 && skipped == 0) stringResource(R.string.ics_result_empty)
+                else stringResource(R.string.ics_result_msg, imported, skipped),
+            onDismissRequest = { importResult = null },
+            confirmText = stringResource(R.string.common_ok),
+            onConfirm = { importResult = null }
         )
     }
 
@@ -151,7 +207,7 @@ fun MatchesScreen(
             item { MatchlyScreenTitle(stringResource(R.string.matches_title)) }
 
             // Wybór drużyny, gdy jest obserwowany klub i własna drużyna
-            if (customTeams.size > 1) {
+            if (customTeams.size in 2..3) {
                 item {
                     MatchlySegmentedControl(
                         options = customTeams.map {
@@ -161,11 +217,27 @@ fun MatchesScreen(
                         onSelect = { selectedIndex = it }
                     )
                 }
+            } else if (customTeams.size > 3) {
+                // Więcej drużyn (Premium: do 5 własnych) — przewijany rząd
+                item {
+                    TeamChipsRow(customTeams, selectedIndex.coerceIn(0, customTeams.lastIndex)) { selectedIndex = it }
+                }
             }
 
             val team = selectedTeam
             if (team != null) {
                 item { TeamSummaryCard(team, matches.size, matchLimit, isPremium) }
+                item {
+                    MatchlySecondaryButton(
+                        text = stringResource(R.string.ics_import),
+                        icon = MatchlyIcons.FileOpen,
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = {
+                            if (atLimit) showLimitDialog = true
+                            else icsLauncher.launch(arrayOf("text/calendar", "text/x-vcalendar", "application/ics", "application/octet-stream", "text/plain"))
+                        }
+                    )
+                }
                 if (team.type != com.nextmatchwidget.app.data.TeamType.CUSTOM) {
                     item {
                         Row(verticalAlignment = Alignment.Top, modifier = Modifier.padding(horizontal = MatchlySpacing.xxs)) {
@@ -202,7 +274,14 @@ fun MatchesScreen(
                             teamName = team.name,
                             showTv = isPremium,
                             onEdit = { editMatch = it },
-                            onDelete = { deleteMatch = it }
+                            onDelete = { deleteMatch = it },
+                            onAddToCalendar = { m ->
+                                val start = try {
+                                    SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).parse("${m.date} ${m.time}")?.time
+                                } catch (e: Exception) { null }
+                                if (start != null) com.nextmatchwidget.app.data.CalendarExport.addMatch(
+                                    context, m.homeTeam, m.awayTeam, start, m.competition)
+                            }
                         )
                     }
                 }
@@ -280,7 +359,8 @@ fun MatchListItem(
     teamName: String,
     showTv: Boolean,
     onEdit: (CustomMatch) -> Unit,
-    onDelete: (CustomMatch) -> Unit
+    onDelete: (CustomMatch) -> Unit,
+    onAddToCalendar: ((CustomMatch) -> Unit)? = null
 ) {
     val locale = Locale(MatchPreferences.appLanguage(LocalContext.current))
     val date = remember(match.date) {
@@ -342,8 +422,43 @@ fun MatchListItem(
                 }
             }
         }
+        if (onAddToCalendar != null) {
+            IconButton(onClick = { onAddToCalendar(match) }) {
+                MatchlyIcon(MatchlyIcons.CalendarAdd, contentDescription = stringResource(R.string.calendar_add))
+            }
+        }
         IconButton(onClick = { onEdit(match) }) {
             MatchlyIcon(MatchlyIcons.Edit, contentDescription = stringResource(R.string.matches_edit))
+        }
+    }
+}
+
+@Composable
+private fun TeamChipsRow(teams: List<Team>, selected: Int, onSelect: (Int) -> Unit) {
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(MatchlySpacing.xs)) {
+        items(teams.size) { i ->
+            val team = teams[i]
+            val isSelected = i == selected
+            Row(
+                modifier = Modifier
+                    .height(40.dp)
+                    .clip(RoundedCornerShape(MatchlyRadius.s))
+                    .background(if (isSelected) MatchlyColors.Gold else MatchlyColors.SurfaceHigh)
+                    .border(1.dp, if (isSelected) MatchlyColors.Gold else MatchlyColors.Border, RoundedCornerShape(MatchlyRadius.s))
+                    .clickable(role = Role.RadioButton) { onSelect(i) }
+                    .padding(horizontal = MatchlySpacing.s),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(
+                    painterResource(if (team.type == com.nextmatchwidget.app.data.TeamType.CUSTOM) MatchlyIcons.Teams else MatchlyIcons.FavoriteFilled),
+                    contentDescription = null,
+                    tint = if (isSelected) MatchlyColors.OnGold else MatchlyColors.TextSecondary,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(Modifier.width(MatchlySpacing.xxs))
+                Text(team.shortName, style = MaterialTheme.typography.labelLarge,
+                    color = if (isSelected) MatchlyColors.OnGold else MatchlyColors.TextSecondary)
+            }
         }
     }
 }

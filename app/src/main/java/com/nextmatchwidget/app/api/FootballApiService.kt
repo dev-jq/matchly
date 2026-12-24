@@ -22,6 +22,15 @@ interface FootballApiService {
         @Query("limit") limit: Int = 5
     ): MatchesResponse
 
+    /** Wszystkie mecze drużyny w przedziale dat (jedno zapytanie zamiast trzech: trwający, przerwa, najbliższy). */
+    @Headers("X-Auth-Token: $API_KEY")
+    @GET("teams/{teamId}/matches")
+    suspend fun getTeamMatchesInRange(
+        @Path("teamId") teamId: Int,
+        @Query("dateFrom") dateFrom: String,
+        @Query("dateTo") dateTo: String
+    ): MatchesResponse
+
     @Headers("X-Auth-Token: $API_KEY")
     @GET("competitions/WC/teams")
     suspend fun getWorldCupTeams(): CompetitionTeamsResponse
