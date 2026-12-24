@@ -290,4 +290,5 @@
     <string name="widgets_placed_hint">Dotknij widgetu na liście, aby zmienić jego drużynę i wygląd. Na Androidzie 12+ również: przytrzymaj widget → Ustawienia widgetu.</string>
     <string name="widgets_placed_own">własny wygląd</string>
     <string name="widgets_placed_default">wygląd z ustawień</string>
+    <string name="widget_cfg_logo_remove_sub">Wraca logo Matchly (dotyczy tej drużyny we wszystkich widgetach)</string>
 </resources>

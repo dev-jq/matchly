@@ -277,6 +277,18 @@ private fun WidgetConfigScreen(appWidgetId: Int, onDone: () -> Unit, onCancel: (
                     trailing = { MatchlyIcon(MatchlyIcons.ChevronRight, contentDescription = null) },
                     onClick = { if (logoTeamId != -1) logoLauncher.launch("image/*") }
                 )
+                if (logoPath != null) {
+                    HorizontalDivider(color = MatchlyColors.Border)
+                    MatchlyListItem(
+                        title = stringResource(R.string.settings_custom_logo_remove),
+                        subtitle = stringResource(R.string.widget_cfg_logo_remove_sub),
+                        leading = { MatchlyIconBadge(MatchlyIcons.Delete, tint = MatchlyColors.Error) },
+                        onClick = {
+                            MatchPreferences.clearCustomLogo(context, logoTeamId)
+                            logoTick++
+                        }
+                    )
+                }
             }
         }
 

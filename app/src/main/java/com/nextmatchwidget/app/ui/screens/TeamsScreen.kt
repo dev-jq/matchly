@@ -149,14 +149,26 @@ fun TeamsScreen(
             subtitle = null,
             initialName = teamToEdit.name,
             initialShort = teamToEdit.shortName,
-            initialLeague = null,
+            initialLeague = teamToEdit.league,
             confirmText = stringResource(R.string.common_save),
             onDismiss = { editCustomTeam = null },
-            onConfirm = { name, short, _ ->
+            onConfirm = { name, short, league ->
                 val updated = customTeams.map {
                     if (it.id == teamToEdit.id)
-                        it.copy(name = name.trim(), shortName = short.trim().ifBlank { it.shortName })
+                        it.copy(name = name.trim(), shortName = short.trim().ifBlank { it.shortName },
+                            league = league.trim().ifBlank { it.league })
                     else it
+                }
+                // Zmiana nazwy → także w meczach tej drużyny (żeby gospodarz/gość dalej się zgadzał)
+                val newName = name.trim()
+                if (newName != teamToEdit.name) {
+                    val ms = com.nextmatchwidget.app.data.loadCustomMatches(context, teamToEdit.id).map { m ->
+                        m.copy(
+                            homeTeam = if (m.homeTeam.equals(teamToEdit.name, ignoreCase = true)) newName else m.homeTeam,
+                            awayTeam = if (m.awayTeam.equals(teamToEdit.name, ignoreCase = true)) newName else m.awayTeam
+                        )
+                    }
+                    com.nextmatchwidget.app.data.saveCustomMatches(context, teamToEdit.id, ms)
                 }
                 onCustomTeamEdited(updated)
                 editCustomTeam = null

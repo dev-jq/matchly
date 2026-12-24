@@ -290,4 +290,5 @@
     <string name="widgets_placed_hint">Tap a widget in the list to change its team and look. On Android 12+ also: long-press the widget → Widget settings.</string>
     <string name="widgets_placed_own">own look</string>
     <string name="widgets_placed_default">look from settings</string>
+    <string name="widget_cfg_logo_remove_sub">Back to the Matchly logo (for this team in all widgets)</string>
 </resources>

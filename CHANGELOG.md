@@ -7,11 +7,11 @@ Wszystkie istotne zmiany w aplikacji Matchly.
 **Widgety**
 - Nowy szablon widgetów „Premium” dla 4×1, 2×1 i 4×2. Ma nagłówek z rozgrywkami i kolejką, herb, „♡ drużyna – rywal”, datę i złotą pigułkę z godziną. Statusy meczu też są pokazane jako pigułki. Układ dopasowuje się do rozmiaru widgetu (wariant pełny, kompaktowy albo bez nagłówka). Długie nazwy są skracane, a data przy wąskim widgecie ma krótszą formę.
 - Szablon wybierasz w Ustawieniach (Klasyczny / Premium). Domyślny jest Klasyczny, więc dotychczasowy wygląd się nie zmienia.
-- Każdy widget może mieć własne ustawienia: drużynę (obserwowaną albo własną), szablon, kolor tła, przezroczystość i grafikę drużyny. Ekran ustawień otwiera się przy dodawaniu widgetu. Na Androidzie 12+ otworzysz go też, przytrzymując widget, a zawsze w Ustawieniach → Widgety na ekranie. Widgety dodane wcześniej działają jak dotąd.
+- Każdy widget może mieć własne ustawienia: drużynę (obserwowaną albo własną), szablon, kolor tła, przezroczystość i grafikę drużyny (z możliwością usunięcia). Ekran ustawień otwiera się przy dodawaniu widgetu. Na Androidzie 12+ otworzysz go też, przytrzymując widget, a zawsze w Ustawieniach → Widgety na ekranie. Widgety dodane wcześniej działają jak dotąd.
 - Po meczu przez 12 godzin widget pokazuje wynik. W szablonie klasycznym to „ZAKOŃCZONY 2:1”.
 
 **Drużyny i mecze**
-- Limit własnych drużyn: 1 w wersji darmowej, 5 w Premium. Licznik jest widoczny przy „Moje drużyny (x/limit)”. Dodanie własnej drużyny nie zastępuje już obserwowanej.
+- Limit własnych drużyn: 1 w wersji darmowej, 5 w Premium. W edycji własnej drużyny (przytrzymaj → Edytuj) można zmienić także rozgrywki; zmiana nazwy przenosi się na jej mecze. Licznik jest widoczny przy „Moje drużyny (x/limit)”. Dodanie własnej drużyny nie zastępuje już obserwowanej.
 - Na ekranie Start jest lista najbliższych meczów obserwowanej drużyny. Mecze z tej listy i z zakładki Mecze dodasz do kalendarza.
 - Terminarz zaimportujesz z pliku .ics (zakładka Mecze). Pomijane są mecze przeszłe, powtórzone, bez godziny i ponad limit.
 
